@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+</head>
+<body>
+<title>Console Repair Wishlist</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Sora:wght@600;700&display=swap">
+<style>
+/* Layout: one readable column; each section is a parts bin, each item a labelled row with buy links on the right. */
+:root {
+  --bg: #f3f5f4;
+  --surface: #ffffff;
+  --fg: #17201d;
+  --muted: #5a6763;
+  --line: #d9e0dd;
+  --accent: #0f6b55;      /* solder-mask green */
+  --accent-soft: #e0efe9;
+  --solder: #a8740f;      /* tin/flux amber, used for "top pick" */
+  --solder-soft: #f6ecd6;
+  --claimed: #eef1f0;
+  --font-display: "Sora", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111816; --surface: #19221f; --fg: #e6ece9; --muted: #9aa8a3; --line: #2a3632;
+  --accent: #4cc3a0; --accent-soft: #1d3a32; --solder: #e0b052; --solder-soft: #3a2f17; --claimed: #151d1a;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #111816; --surface: #19221f; --fg: #e6ece9; --muted: #9aa8a3; --line: #2a3632;
+  --accent: #4cc3a0; --accent-soft: #1d3a32; --solder: #e0b052; --solder-soft: #3a2f17; --claimed: #151d1a;
+  color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 36px; }
+
+header { display: flex; flex-direction: column; gap: 12px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--font-display); font-size: clamp(28px, 6vw, 40px); line-height: 1.1; margin: 0; text-wrap: balance; }
+.intro { color: var(--muted); max-width: 62ch; margin: 0; }
+.how { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: var(--muted); margin: 0; padding: 0; list-style: none; }
+.how li { display: flex; gap: 6px; align-items: center; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--solder); flex: none; }
+.dot.g { background: var(--accent); }
+#status { font-size: 13px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+
+section { display: flex; flex-direction: column; gap: 10px; }
+.sec-head { display: flex; flex-direction: column; gap: 2px; }
+h2 { font-family: var(--font-display); font-size: 20px; margin: 0; }
+.sec-note { color: var(--muted); font-size: 14px; margin: 0; }
+
+.list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; padding: 14px 16px; border-top: 1px solid var(--line); align-items: center; }
+.item:first-child { border-top: 0; }
+.item.is-claimed { background: var(--claimed); }
+.item.is-claimed .name { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.name { font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.why { color: var(--muted); font-size: 14px; }
+.pick { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: .05em; text-transform: uppercase;
+  color: var(--solder); background: var(--solder-soft); padding: 1px 7px; border-radius: 999px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
+.buy { font-family: var(--font-mono); font-size: 13px; color: var(--accent); text-decoration: none; border: 1px solid var(--accent);
+  padding: 5px 10px; border-radius: 6px; white-space: nowrap; }
+.buy:hover { background: var(--accent-soft); }
+.claim { font: inherit; font-size: 13px; cursor: pointer; border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+  padding: 5px 10px; border-radius: 6px; white-space: nowrap; }
+.claim:hover { border-color: var(--accent); }
+.claim.mine { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.tag { font-size: 13px; color: var(--muted); white-space: nowrap; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 6px; }
+footer a { color: var(--accent); }
+
+@media (max-width: 560px) {
+  .item { grid-template-columns: 1fr; }
+  .actions { justify-content: flex-start; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Gift ideas · electronics repair</div>
+    <h1>My console repair wishlist</h1>
+    <p class="intro">I'm learning to fix game consoles and controllers. These are the tools a repair YouTuber (Joey Does Tech) uses. I've sorted them by what would help me most right now.</p>
+    <ul class="how">
+      <li><span class="dot"></span>Top pick: most useful to me right now</li>
+      <li><span class="dot g"></span>The buttons open the shop (AliExpress or Amazon)</li>
+    </ul>
+    <div id="status">Tell me what you're getting so nobody doubles up.</div>
+  </header>
+
+  <main id="sections" style="display:flex;flex-direction:column;gap:36px"></main>
+
+  <footer>
+    <span>Shipping from AliExpress can take 1–3 weeks, so order early if it's for a birthday or holiday.</span>
+    <span>Links come from <a href="https://joeydoestech.com/soldering-tools" target="_blank" rel="noopener">joeydoestech.com/soldering-tools</a>. They're his affiliate links, so he earns a small commission and your price stays the same.</span>
+  </footer>
+</div>
+
+<script>
+const AE = "AliExpress", AMZ = "Amazon";
+const SECTIONS = [
+  { id: "starter", title: "Starter kit", note: "These cover most controller and console repairs. Start here.", items: [
+    { id: "iron", name: "Soldering iron", why: "The one he uses every day, with temperature control. There's a cheaper one from the same brand too.", pick: true,
+      links: [[AE + " (his iron)", "https://s.click.aliexpress.com/e/_c431EZNF"], [AE + " (cheaper)", "https://s.click.aliexpress.com/e/_c4oZsMg5"]] },
+    { id: "flux-kingbo", name: "Kingbo flux", why: "Makes solder flow cleanly. You go through a lot of it.", pick: true, links: [[AE, "https://s.click.aliexpress.com/e/_c3qv6D9J"]] },
+    { id: "flux-mechanic", name: "Mechanic flux", why: "A second flux. Either one is great.", links: [[AE, "https://s.click.aliexpress.com/e/_c3PCbOAV"]] },
+    { id: "wick", name: "Solder wick", why: "Soaks up old solder and fixes bridged joints.", pick: true, links: [[AMZ, "https://amzn.to/4i6Ysko"]] },
+    { id: "tweezers", name: "iNeezy tweezers", why: "For holding tiny parts.", pick: true, links: [[AE, "https://s.click.aliexpress.com/e/_c4Sr8wxP"]] },
+    { id: "screwdrivers", name: "Precision screwdriver set", why: "Gets into consoles, controllers and phones.", pick: true, links: [[AE, "https://s.click.aliexpress.com/e/_c2us889R"]] },
+    { id: "ltt-driver", name: "LTT precision screwdriver", why: "The ratcheting screwdriver he uses in most videos. A nice upgrade over a basic set.", links: [["LTT Store", "https://geni.us/E167"]] },
+    { id: "multimeter", name: "Multimeter", why: "For testing and finding faults. He says it's his most-used diagnostic tool.", pick: true, links: [[AE, "https://s.click.aliexpress.com/e/_c4CDIK1L"]] },
+    { id: "spudger", name: "Spudger / opening tools", why: "Opens clips and connectors without breaking them.", links: [[AE, "https://s.click.aliexpress.com/e/_c3gb3qfn"]] },
+    { id: "mat", name: "Anti-static mat", why: "Protects circuit boards from static while I work.", pick: true,
+      links: [[AMZ, "https://amzn.to/485WUCJ"], [AE, "https://s.click.aliexpress.com/e/_c334J6EV"]] },
+    { id: "sucker", name: "Solder sucker", why: "Pulls solder out of through-hole parts quickly.", links: [[AE, "https://s.click.aliexpress.com/e/_c357miIl"]] },
+    { id: "holder", name: "Solder holder", why: "Keeps the solder reel within reach.", links: [[AE, "https://s.click.aliexpress.com/e/_c31GMA25"]] },
+    { id: "gloves", name: "Gloves", why: "Keeps flux and alcohol off my hands.", links: [[AE, "https://s.click.aliexpress.com/e/_c3v5QNqp"]] },
+  ]},
+  { id: "cleaning", title: "Cleaning supplies", note: "Cheap stuff I'll use on almost every repair. These make good small gifts or stocking stuffers.", items: [
+    { id: "ipa", name: "Isopropyl alcohol (IPA)", why: "Cleans flux and grime off boards.", pick: true, links: [[AMZ, "https://amzn.to/4o721s6"]] },
+    { id: "mx4", name: "Arctic MX-4 thermal paste", why: "Fresh paste on the chips keeps a console from overheating.", pick: true, links: [[AE, "https://s.click.aliexpress.com/e/_c2xKYpnd"]] },
+    { id: "ipa-bottle", name: "IPA dispenser bottle", why: "Puts out just a little alcohol at a time.", links: [[AE, "https://s.click.aliexpress.com/e/_c2uJSkmV"]] },
+    { id: "blower", name: "WOLFBOX MF50 air blower", why: "Blows dust out of fans and heatsinks.", links: [[AE, "https://s.click.aliexpress.com/e/_c3DKpXR5"]] },
+    { id: "esd-brush", name: "Anti-static brushes", why: "For scrubbing boards safely.", links: [[AE, "https://s.click.aliexpress.com/e/_c4XKAXw9"]] },
+    { id: "soft-brush", name: "YCS soft bristle brush", why: "For gentle cleaning.", links: [[AE, "https://s.click.aliexpress.com/e/_c35YReQx"]] },
+    { id: "microfibre", name: "Microfibre cloths", why: "For wiping down shells and screens.", links: [[AE, "https://s.click.aliexpress.com/e/_c4Wg8cYv"]] },
+    { id: "buds", name: "Cotton buds", why: "For cleaning into tight spots.", links: [[AE, "https://s.click.aliexpress.com/e/_c39lINEv"]] },
+    { id: "sponge", name: "Nano cleaning sponge", why: "Cleans dirty plastic shells.", links: [[AE, "https://s.click.aliexpress.com/e/_c41entvR"]] },
+  ]},
+  { id: "levelup", title: "Next level: board repair", note: "Bigger gifts for replacing HDMI ports, charging ports and chips. The hot air station and microscope are the big ones.", items: [
+    { id: "hot-air", name: "Hot air station", why: "Removes and fits chips and ports. The biggest upgrade on the list.", pick: true,
+      links: [["Shop", "https://geni.us/sYFRAL"], [AE + " (cheaper)", "https://s.click.aliexpress.com/e/_c4lnklmp"]] },
+    { id: "microscope", name: "Microscope", why: "For parts too small to see properly.", pick: true, links: [[AMZ, "https://amzn.to/4uXjwyz"]] },
+    { id: "kapton", name: "Kapton tape", why: "Heat-proof tape that shields nearby parts from hot air.", links: [[AE, "https://s.click.aliexpress.com/e/_c3TNnbVR"]] },
+    { id: "psu", name: "Bench power supply", why: "Powers a board directly to find shorts.", links: [[AE, "https://s.click.aliexpress.com/e/_c3jiIhWp"]] },
+    { id: "usbc-tester", name: "Mechanic USB-C tester", why: "Checks whether a Switch or controller is charging properly.", links: [[AE, "https://s.click.aliexpress.com/e/_c31gazfT"]] },
+    { id: "usbc-meter", name: "USB-C ammeter", why: "Shows charging current in real time.", links: [[AE, "https://s.click.aliexpress.com/e/_c36r0ciX"]] },
+    { id: "preheater", name: "Preheater", why: "Warms the board from below so chips come off more easily.", links: [[AE, "https://s.click.aliexpress.com/e/_c4DeSZ4h"]] },
+    { id: "board-holder", name: "Board holder", why: "Holds the board steady while I work.", links: [[AE, "https://s.click.aliexpress.com/e/_c3yJPiWD"]] },
+    { id: "thermal-cam", name: "Thermal camera", why: "Finds shorted parts by showing what heats up.", links: [[AE, "https://s.click.aliexpress.com/e/_c3AWB2ZR"]] },
+    { id: "jumper", name: "Jumper wire (enamelled copper)", why: "Very thin wire for repairing broken traces.", links: [[AE, "https://s.click.aliexpress.com/e/_c41KJRNB"]] },
+    { id: "grinder", name: "Grinding pen", why: "Scrapes the coating off traces before repair.", links: [[AE, "https://s.click.aliexpress.com/e/_c3uXun21"]] },
+    { id: "uv-mask", name: "UV solder mask + light", why: "Seals trace repairs.", links: [[AE, "https://s.click.aliexpress.com/e/_c4ebbqCZ"]] },
+  ]},
+  { id: "parts", title: "Spare parts", note: "Common replacement parts. Specific chips and ports depend on which console breaks, so ask me before buying those.", items: [
+    { id: "sticks", name: "Thumbstick modules (PS / Xbox controllers)", why: "Fixes stick drift, the most common controller repair.", links: [[AE, "https://s.click.aliexpress.com/e/_c3oIBTqp"]] },
+    { id: "stick-tip", name: "Joystick desoldering iron tip", why: "Makes swapping thumbsticks much faster.", links: [[AE, "https://s.click.aliexpress.com/e/_c37R7bRv"]] },
+    { id: "pads", name: "GPU thermal pads", why: "Replaces old pads when cleaning a console.", links: [[AE, "https://s.click.aliexpress.com/e/_c3LREiZ3"]] },
+    { id: "putty", name: "UPSIREN UTP-8 thermal putty", why: "An alternative to pads for PS5 and Xbox.", links: [[AE, "https://s.click.aliexpress.com/e/_c4U15RlH"]] },
+    { id: "joycon-rails", name: "Joy-Con rails (left & right)", why: "Fixes loose Switch Joy-Cons.", links: [[AE, "https://s.click.aliexpress.com/e/_c3Ub9k7N"]] },
+    { id: "switches", name: "Controller switches", why: "Replacement bumper, trigger and button switches.", links: [[AE, "https://s.click.aliexpress.com/e/_c4NrwgFn"]] },
+    { id: "resistors", name: "Resistor book", why: "A big assortment of tiny resistors.", links: [[AE, "https://s.click.aliexpress.com/e/_c4NVVPTx"]] },
+    { id: "caps", name: "Capacitor book", why: "A big assortment of tiny capacitors.", links: [[AE, "https://s.click.aliexpress.com/e/_c3zCGFAZ"]] },
+  ]},
+];
+
+const statusEl = document.getElementById("status");
+let claims = {};          // itemId -> { by }
+let myId = null, isOwner = false, canClaim = false, db = null;
+const busy = new Set();
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function render() {
+  const root = document.getElementById("sections");
+  root.replaceChildren();
+  for (const s of SECTIONS) {
+    const sec = el("section"); sec.id = s.id;
+    const head = el("div", "sec-head");
+    head.append(el("h2", null, s.title), el("p", "sec-note", s.note));
+    const ul = el("ul", "list");
+    for (const it of s.items) {
+      const c = isOwner ? null : claims[it.id];
+      const li = el("li", "item" + (c ? " is-claimed" : ""));
+      const info = el("div", "info");
+      const name = el("div", "name"); name.append(el("span", null, it.name));
+      if (it.pick) name.append(el("span", "pick", "Top pick"));
+      info.append(name, el("div", "why", it.why));
+      const act = el("div", "actions");
+      for (const [label, url] of it.links) {
+        const a = el("a", "buy", label + " ↗"); a.href = url; a.target = "_blank"; a.rel = "noopener sponsored"; act.append(a);
+      }
+      if (c && c.by === myId) {
+        const b = el("button", "claim mine", "✓ You're getting this"); b.type = "button"; b.title = "Click to undo";
+        b.onclick = () => setClaim(it.id, false); b.disabled = busy.has(it.id); act.append(b);
+      } else if (c) {
+        act.append(el("span", "tag", "Someone's getting this"));
+      } else if (canClaim) {
+        const b = el("button", "claim", "I'll get this"); b.type = "button";
+        b.onclick = () => setClaim(it.id, true); b.disabled = busy.has(it.id); act.append(b);
+      }
+      li.append(info, act); ul.append(li);
+    }
+    sec.append(head, ul); root.append(sec);
+  }
+}
+
+async function setClaim(itemId, on) {
+  if (!db || busy.has(itemId)) return;
+  busy.add(itemId); render();
+  const ref = db.doc("claims/" + itemId);
+  try {
+    if (on) {
+      const snap = await ref.get();
+      if (snap.exists && snap.data()?.by && snap.data().by !== myId) { statusEl.textContent = "Someone else just claimed that one."; }
+      else await ref.set({ by: myId, at: new Date().toISOString() });
+    } else {
+      await ref.delete();
+    }
+  } catch (e) {
+    statusEl.textContent = "That didn't save. You may only have view access. Ask for a share link with Contributor access, or just tell me what you're getting.";
+  } finally { busy.delete(itemId); render(); }
+}
+
+render();
+
+(async () => {
+  const noClaims = "This list is view-only for you. Use the buttons to shop, and tell me what you're getting so nobody doubles up.";
+  if (!window.claude?.use) { statusEl.textContent = noClaims; return; }
+  const [dbNs, user] = await Promise.all([claude.use("db"), claude.use("user")]);
+  if (user) { isOwner = (await user.isOwner()) ?? false; try { myId = await user.id(); } catch {} }
+  if (isOwner) { statusEl.textContent = "This is your list. Who's buying what is hidden from you so gifts stay a surprise."; render(); return; }
+  if (!dbNs || !myId) { statusEl.textContent = noClaims; render(); return; }
+  db = dbNs;
+  const canWrite = user ? await user.can("data.write") : null;
+  canClaim = canWrite !== false;
+  const timer = setTimeout(() => { statusEl.textContent = "Can't reach the list of who's buying what yet. It may be out of date."; }, 10000);
+  db.collection("claims").onSnapshot(snap => {
+    if (!snap.metadata?.fromCache) clearTimeout(timer);
+    claims = {};
+    for (const d of snap.docs) { const v = d.data(); if (v && typeof v.by === "string") claims[d.id] = { by: v.by }; }
+    statusEl.textContent = canClaim
+      ? "Tap \"I'll get this\" on anything you're buying. It gets crossed off so nobody else buys it, and I won't see who picked what."
+      : noClaims;
+    render();
+  }, () => { clearTimeout(timer); statusEl.textContent = noClaims; canClaim = false; render(); });
+})();
+</script>
+
+</body>
+</html>
