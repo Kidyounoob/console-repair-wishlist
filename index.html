@@ -134,6 +134,10 @@ h2 { font: 600 clamp(26px, 3.6vw, 36px)/1.05 var(--font-display); text-transform
 .pick { position: absolute; z-index: 2; left: 18px; bottom: 15px; display: inline-flex; align-items: center; gap: 7px;
   font: 500 10px/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--amber); }
 
+.price.na { color: var(--muted); text-shadow: none; border-color: var(--line); font-weight: 500; font-size: 11.5px; }
+.legend { font: 400 12px/1.5 var(--font-mono); color: var(--muted); margin: 0; max-width: 62ch; }
+.legend b { color: var(--gold); font-weight: 600; }
+
 /* Bought: big check over the picture */
 .stamp { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(var(--bg-rgb), .45); }
 .stamp .ok { width: 50px; height: 50px; border-radius: 50%; background: var(--green); display: grid; place-items: center;
@@ -253,6 +257,7 @@ footer a { color: var(--gold); }
       <h1>Help me build my <span class="hl">repair bench</span><span class="cursor" aria-hidden="true"></span></h1>
       <p class="lede">I'm learning to fix game consoles and controllers. These are the tools a repair YouTuber recommends, sorted by what would help me most right now.</p>
       <div class="facts" id="facts"></div>
+      <p class="legend">Prices checked on the shop pages on Dec 3, 2026 (US). <b>$1–15</b> means AliExpress's first-order deal for new shoppers, up to the regular price. "Check price" means tap through to see it.</p>
     </div>
   </div>
 </header>
@@ -275,7 +280,7 @@ footer a { color: var(--gold); }
   <footer>
     <div class="silk">Console-repair-wishlist · Rev D · 2026</div>
     <div class="notes">
-      <span>Prices are rough guides and change often. Check the shop for the current price.</span>
+      <span>Prices change often, so check the shop before you buy. Hover a price to see the exact numbers.</span>
       <span>AliExpress shipping can take 1–3 weeks.</span>
       <span>Picks from <a href="https://joeydoestech.com/soldering-tools" target="_blank" rel="noopener">joeydoestech.com</a>. Links are his affiliate links, so your price stays the same.</span>
     </div>
@@ -409,6 +414,18 @@ const I = {
     <circle cx="50" cy="80" r="3.4" fill="#1a1f23" stroke="#8e9aa2" stroke-width="1.2"/>
     <circle cx="62" cy="80" r="3.4" fill="#1a1f23" stroke="#e0533d" stroke-width="1.2"/>`;
   })(),
+
+  benchmeter: `<rect x="6" y="26" width="88" height="48" rx="5" fill="url(#gd)"/>
+  <rect x="8" y="27.5" width="84" height="3" rx="1.5" fill="#fff" opacity=".1"/>
+  <rect x="10" y="31" width="80" height="39" rx="2.5" fill="#1d2226"/>
+  <rect x="14" y="35" width="46" height="18" rx="1.5" fill="#0d1a1f"/>
+  <text x="37" y="48.6" text-anchor="middle" ${MONO} font-size="11" fill="#6fe3ff">5.0012</text>
+  <text x="57.5" y="39.6" text-anchor="end" ${MONO} font-size="3.8" fill="#6fe3ff" opacity=".8">VDC</text>
+  ${[0, 1, 2, 3].map(i => `<rect x="${14 + i * 11.8}" y="57" width="9" height="4.5" rx="1.2" fill="#46515a"/><rect x="${14 + i * 11.8}" y="63.5" width="9" height="4.5" rx="1.2" fill="${i === 0 ? "#f5c542" : "#46515a"}"/>`).join("")}
+  <circle cx="68" cy="41" r="4.5" fill="#46515a"/><circle cx="68" cy="41" r="1.6" fill="#2f363c"/>
+  <circle cx="68" cy="60" r="3.4" fill="#e0533d"/><circle cx="77" cy="60" r="3.4" fill="#2f363c" stroke="#8e9aa2" stroke-width="1"/><circle cx="86" cy="60" r="3.4" fill="#e0533d"/>
+  <rect x="78" y="36" width="8" height="4" rx="1.2" fill="#46515a"/><circle cx="82" cy="45" r="1.4" fill="#4be38e"/>
+  <rect x="12" y="74" width="10" height="4" rx="1" fill="#14181b"/><rect x="78" y="74" width="10" height="4" rx="1" fill="#14181b"/>`,
 
   spudger: `<g transform="rotate(-32 50 50)">
   <path d="M12 46 H80 L89 50 L80 54 H12 L7 50 Z" fill="url(#gd)"/>
@@ -741,59 +758,60 @@ const I = {
 
 /* ---------- Items ---------- */
 const AE = "AliExpress", AMZ = "Amazon";
+/* p = price in USD from the shop page on Dec 3, 2026: [new-shopper deal, regular price] or [price]; null = not checked */
 const SECTIONS = [
   { id: "starter", code: "ST", title: "Starter kit", note: "Everything for most controller and console repairs. This is the best place to start.", items: [
-    { id: "iron", icon: "iron", price: 45, name: "Soldering iron", why: "Temperature-controlled iron he uses every day. There's a cheaper one from the same brand too.", pick: true,
-      links: [[AE, "https://s.click.aliexpress.com/e/_c431EZNF"], ["Cheaper option", "https://s.click.aliexpress.com/e/_c4oZsMg5"]] },
-    { id: "flux-kingbo", icon: "flux", price: 8, name: "Kingbo flux", why: "Makes solder flow cleanly. You go through a lot of it.", pick: true, links: [[AE, "https://s.click.aliexpress.com/e/_c3qv6D9J"]] },
-    { id: "flux-mechanic", icon: "flux2", price: 6, name: "Mechanic flux", why: "A second flux. Either one is great.", links: [[AE, "https://s.click.aliexpress.com/e/_c3PCbOAV"]] },
-    { id: "wick", icon: "reel", price: 8, name: "Solder wick", why: "Soaks up old solder and fixes bridged joints.", pick: true, links: [[AMZ, "https://amzn.to/4i6Ysko"]] },
-    { id: "tweezers", icon: "tweezers", price: 12, name: "iNeezy tweezers", why: "Precise tweezers for holding tiny parts.", pick: true, links: [[AE, "https://s.click.aliexpress.com/e/_c4Sr8wxP"]] },
-    { id: "screwdrivers", icon: "bits", price: 15, name: "Precision screwdriver set", why: "Every bit needed to open consoles, controllers and phones.", pick: true, links: [[AE, "https://s.click.aliexpress.com/e/_c2us889R"]] },
-    { id: "ltt-driver", icon: "driver", price: 70, name: "LTT precision screwdriver", why: "The ratcheting screwdriver he uses in most videos. A premium upgrade.", links: [["LTT Store", "https://geni.us/E167"]] },
-    { id: "multimeter", icon: "meter", price: 25, name: "Multimeter", why: "For testing and finding faults. He says it's his most-used diagnostic tool.", pick: true, links: [[AE, "https://s.click.aliexpress.com/e/_c4CDIK1L"]] },
-    { id: "spudger", icon: "spudger", price: 6, name: "Spudger & opening tools", why: "Opens clips and connectors without breaking them.", links: [[AE, "https://s.click.aliexpress.com/e/_c3gb3qfn"]] },
-    { id: "mat", icon: "mat", price: 20, name: "Anti-static mat", why: "Protects circuit boards from static while I work.", pick: true,
-      links: [[AMZ, "https://amzn.to/485WUCJ"], [AE, "https://s.click.aliexpress.com/e/_c334J6EV"]] },
-    { id: "sucker", icon: "sucker", price: 5, name: "Solder sucker", why: "Pulls solder out of through-hole parts quickly.", links: [[AE, "https://s.click.aliexpress.com/e/_c357miIl"]] },
-    { id: "holder", icon: "stand", price: 6, name: "Solder holder", why: "Keeps the solder reel within reach.", links: [[AE, "https://s.click.aliexpress.com/e/_c31GMA25"]] },
-    { id: "gloves", icon: "glove", price: 5, name: "Gloves", why: "Keeps flux and alcohol off my hands.", links: [[AE, "https://s.click.aliexpress.com/e/_c3v5QNqp"]] },
+    { id: "iron", icon: "iron", p: [251.38, 360.88], name: "Soldering station", why: "The AIFEN A902 station he uses every day. The A9E from the same brand is the cheaper option.", pick: true,
+      links: [[AE, "https://s.click.aliexpress.com/e/_c431EZNF"], ["Cheaper option", "https://s.click.aliexpress.com/e/_c4oZsMg5", [106.94, 360.58]]] },
+    { id: "flux-kingbo", icon: "flux", p: [1.09, 7.12], name: "Kingbo flux", why: "Makes solder flow cleanly. You go through a lot of it.", pick: true, links: [[AE, "https://s.click.aliexpress.com/e/_c3qv6D9J"]] },
+    { id: "flux-mechanic", icon: "flux2", p: [1.09, 15.35], name: "Mechanic flux", why: "A second flux. Either one is great.", links: [[AE, "https://s.click.aliexpress.com/e/_c3PCbOAV"]] },
+    { id: "wick", icon: "reel", p: null, name: "Solder wick", why: "Soaks up old solder and fixes bridged joints.", pick: true, links: [[AMZ, "https://amzn.to/4i6Ysko"]] },
+    { id: "tweezers", icon: "tweezers", p: [1.09, 9.40], name: "iNeezy tweezers", why: "Precise tweezers for holding tiny parts.", pick: true, links: [[AE, "https://s.click.aliexpress.com/e/_c4Sr8wxP"]] },
+    { id: "screwdrivers", icon: "bits", p: [8.09], name: "Precision screwdriver set", why: "A 115-in-1 set with every bit needed to open consoles, controllers and phones.", pick: true, links: [[AE, "https://s.click.aliexpress.com/e/_c2us889R"]] },
+    { id: "ltt-driver", icon: "driver", p: [59.99], name: "LTT precision screwdriver kit", why: "The 61-bit precision screwdriver kit he uses in most videos. A premium upgrade.", links: [["LTT Store", "https://geni.us/E167"]] },
+    { id: "multimeter", icon: "benchmeter", p: [134.22, 269.19], name: "Bench multimeter", why: "The OWON XDM1041 desktop meter for testing and finding faults. He calls it his most-used diagnostic tool.", pick: true, links: [[AE, "https://s.click.aliexpress.com/e/_c4CDIK1L"]] },
+    { id: "spudger", icon: "spudger", p: [1.09, 4.29], name: "Spudger & opening tools", why: "Opens clips and connectors without breaking them.", links: [[AE, "https://s.click.aliexpress.com/e/_c3gb3qfn"]] },
+    { id: "mat", icon: "mat", p: null, name: "Anti-static mat", why: "Protects circuit boards while I work. He also links a cheaper silicone work mat.", pick: true,
+      links: [[AMZ, "https://amzn.to/485WUCJ"], ["Silicone mat", "https://s.click.aliexpress.com/e/_c334J6EV", [1.09, 15.50]]] },
+    { id: "sucker", icon: "sucker", p: [1.09, 14.63], name: "Solder sucker", why: "Pulls solder out of through-hole parts quickly.", links: [[AE, "https://s.click.aliexpress.com/e/_c357miIl"]] },
+    { id: "holder", icon: "stand", p: [8.22], name: "Solder holder", why: "Keeps the solder reel within reach.", links: [[AE, "https://s.click.aliexpress.com/e/_c31GMA25"]] },
+    { id: "gloves", icon: "glove", p: [1.09, 2.34], name: "Anti-static gloves", why: "Keeps flux and alcohol off my hands.", links: [[AE, "https://s.click.aliexpress.com/e/_c3v5QNqp"]] },
   ]},
   { id: "cleaning", code: "CL", title: "Cleaning", note: "Cheap stuff I'll use on almost every repair. These make good small gifts or stocking stuffers.", items: [
-    { id: "ipa", icon: "bottle", price: 12, name: "Isopropyl alcohol", why: "Cleans flux and grime off boards.", pick: true, links: [[AMZ, "https://amzn.to/4o721s6"]] },
-    { id: "mx4", icon: "tube", price: 8, name: "Arctic MX-4 thermal paste", why: "Fresh paste on the chips keeps a console from overheating.", pick: true, links: [[AE, "https://s.click.aliexpress.com/e/_c2xKYpnd"]] },
-    { id: "ipa-bottle", icon: "dispenser", price: 4, name: "IPA dispenser bottle", why: "Puts out just a little alcohol at a time.", links: [[AE, "https://s.click.aliexpress.com/e/_c2uJSkmV"]] },
-    { id: "blower", icon: "blower", price: 40, name: "WOLFBOX MF50 air blower", why: "Blows dust out of fans and heatsinks.", links: [[AE, "https://s.click.aliexpress.com/e/_c3DKpXR5"]] },
-    { id: "esd-brush", icon: "brush", price: 5, name: "Anti-static brushes", why: "For scrubbing boards safely.", links: [[AE, "https://s.click.aliexpress.com/e/_c4XKAXw9"]] },
-    { id: "soft-brush", icon: "wide", price: 4, name: "YCS soft bristle brush", why: "For gentle cleaning.", links: [[AE, "https://s.click.aliexpress.com/e/_c35YReQx"]] },
-    { id: "microfibre", icon: "cloth", price: 6, name: "Microfibre cloths", why: "For wiping down shells and screens.", links: [[AE, "https://s.click.aliexpress.com/e/_c4Wg8cYv"]] },
-    { id: "buds", icon: "buds", price: 3, name: "Cotton buds", why: "For cleaning into tight spots.", links: [[AE, "https://s.click.aliexpress.com/e/_c39lINEv"]] },
-    { id: "sponge", icon: "sponge", price: 4, name: "Nano cleaning sponge", why: "Cleans dirty plastic shells.", links: [[AE, "https://s.click.aliexpress.com/e/_c41entvR"]] },
+    { id: "ipa", icon: "bottle", p: null, name: "Isopropyl alcohol", why: "Cleans flux and grime off boards.", pick: true, links: [[AMZ, "https://amzn.to/4o721s6"]] },
+    { id: "mx4", icon: "tube", p: [1.09, 19.45], name: "Arctic MX-4 thermal paste", why: "Fresh paste on the chips keeps a console from overheating.", pick: true, links: [[AE, "https://s.click.aliexpress.com/e/_c2xKYpnd"]] },
+    { id: "ipa-bottle", icon: "dispenser", p: [1.09, 4.89], name: "IPA dispenser bottle", why: "Puts out just a little alcohol at a time.", links: [[AE, "https://s.click.aliexpress.com/e/_c2uJSkmV"]] },
+    { id: "blower", icon: "blower", p: [25.76, 83.50], name: "WOLFBOX MF50 air blower", why: "Blows dust out of fans and heatsinks.", links: [[AE, "https://s.click.aliexpress.com/e/_c3DKpXR5"]] },
+    { id: "esd-brush", icon: "brush", p: [1.09, 2.75], name: "Anti-static brushes", why: "For scrubbing boards safely.", links: [[AE, "https://s.click.aliexpress.com/e/_c4XKAXw9"]] },
+    { id: "soft-brush", icon: "wide", p: [1.09, 11.20], name: "YCS soft bristle brush", why: "For gentle cleaning.", links: [[AE, "https://s.click.aliexpress.com/e/_c35YReQx"]] },
+    { id: "microfibre", icon: "cloth", p: [1.09, 5.82], name: "Microfibre cloths (100 pack)", why: "For wiping down shells and screens.", links: [[AE, "https://s.click.aliexpress.com/e/_c4Wg8cYv"]] },
+    { id: "buds", icon: "buds", p: null, name: "Cotton buds", why: "For cleaning into tight spots.", links: [[AE, "https://s.click.aliexpress.com/e/_c39lINEv"]] },
+    { id: "sponge", icon: "sponge", p: [1.09, 3.28], name: "Nano cleaning sponge", why: "Cleans dirty plastic shells.", links: [[AE, "https://s.click.aliexpress.com/e/_c41entvR"]] },
   ]},
   { id: "levelup", code: "BR", title: "Board repair", note: "Bigger gifts for replacing HDMI ports, charging ports and chips. The hot air station and microscope are the big ones.", items: [
-    { id: "hot-air", icon: "hotair", price: 90, name: "Hot air station", why: "Removes and fits chips and ports. The biggest upgrade on the list.", pick: true,
-      links: [["Shop", "https://geni.us/sYFRAL"], ["Cheaper option", "https://s.click.aliexpress.com/e/_c4lnklmp"]] },
-    { id: "microscope", icon: "scope", price: 120, name: "Microscope", why: "For parts too small to see properly.", pick: true, links: [[AMZ, "https://amzn.to/4uXjwyz"]] },
-    { id: "kapton", icon: "tape", price: 5, name: "Kapton tape", why: "Heat-proof tape that shields nearby parts from hot air.", links: [[AE, "https://s.click.aliexpress.com/e/_c3TNnbVR"]] },
-    { id: "psu", icon: "psu", price: 45, name: "Bench power supply", why: "Powers a board directly to find shorts.", links: [[AE, "https://s.click.aliexpress.com/e/_c3jiIhWp"]] },
-    { id: "usbc-tester", icon: "usbc", price: 20, name: "Mechanic USB-C tester", why: "Checks whether a Switch or controller is charging properly.", links: [[AE, "https://s.click.aliexpress.com/e/_c31gazfT"]] },
-    { id: "usbc-meter", icon: "amp", price: 12, name: "USB-C ammeter", why: "Shows charging current in real time.", links: [[AE, "https://s.click.aliexpress.com/e/_c36r0ciX"]] },
-    { id: "preheater", icon: "preheat", price: 40, name: "Preheater", why: "Warms the board from below so chips come off more easily.", links: [[AE, "https://s.click.aliexpress.com/e/_c4DeSZ4h"]] },
-    { id: "board-holder", icon: "holder", price: 15, name: "Board holder", why: "Holds the board steady while I work.", links: [[AE, "https://s.click.aliexpress.com/e/_c3yJPiWD"]] },
-    { id: "thermal-cam", icon: "thermal", price: 200, name: "Thermal camera", why: "Finds shorted parts by showing what heats up.", links: [[AE, "https://s.click.aliexpress.com/e/_c3AWB2ZR"]] },
-    { id: "jumper", icon: "wire", price: 5, name: "Jumper wire", why: "Very thin enamelled copper wire for repairing broken traces.", links: [[AE, "https://s.click.aliexpress.com/e/_c41KJRNB"]] },
-    { id: "grinder", icon: "pen", price: 25, name: "Grinding pen", why: "Scrapes the coating off traces before repair.", links: [[AE, "https://s.click.aliexpress.com/e/_c3uXun21"]] },
-    { id: "uv-mask", icon: "uv", price: 8, name: "UV solder mask & light", why: "Seals trace repairs.", links: [[AE, "https://s.click.aliexpress.com/e/_c4ebbqCZ"]] },
+    { id: "hot-air", icon: "hotair", p: null, name: "Hot air station", why: "Removes and fits chips and ports. The biggest upgrade on the list. The YIHUA 8786D is a cheaper 2-in-1 option.", pick: true,
+      links: [["Shop", "https://geni.us/sYFRAL"], ["Cheaper option", "https://s.click.aliexpress.com/e/_c4lnklmp", [64.85, 202.34]]] },
+    { id: "microscope", icon: "scope", p: null, name: "Microscope", why: "For parts too small to see properly.", pick: true, links: [[AMZ, "https://amzn.to/4uXjwyz"]] },
+    { id: "kapton", icon: "tape", p: null, name: "Kapton tape", why: "Heat-proof tape that shields nearby parts from hot air.", links: [[AE, "https://s.click.aliexpress.com/e/_c3TNnbVR"]] },
+    { id: "psu", icon: "psu", p: null, name: "Bench power supply", why: "Powers a board directly to find shorts.", links: [[AE, "https://s.click.aliexpress.com/e/_c3jiIhWp"]] },
+    { id: "usbc-tester", icon: "usbc", p: null, name: "Mechanic USB-C tester", why: "Checks whether a Switch or controller is charging properly.", links: [[AE, "https://s.click.aliexpress.com/e/_c31gazfT"]] },
+    { id: "usbc-meter", icon: "amp", p: null, name: "USB-C ammeter", why: "Shows charging current in real time.", links: [[AE, "https://s.click.aliexpress.com/e/_c36r0ciX"]] },
+    { id: "preheater", icon: "preheat", p: null, name: "Preheater", why: "Warms the board from below so chips come off more easily.", links: [[AE, "https://s.click.aliexpress.com/e/_c4DeSZ4h"]] },
+    { id: "board-holder", icon: "holder", p: null, name: "Board holder", why: "Holds the board steady while I work.", links: [[AE, "https://s.click.aliexpress.com/e/_c3yJPiWD"]] },
+    { id: "thermal-cam", icon: "thermal", p: null, name: "Thermal camera", why: "Finds shorted parts by showing what heats up.", links: [[AE, "https://s.click.aliexpress.com/e/_c3AWB2ZR"]] },
+    { id: "jumper", icon: "wire", p: null, name: "Jumper wire", why: "Very thin enamelled copper wire for repairing broken traces.", links: [[AE, "https://s.click.aliexpress.com/e/_c41KJRNB"]] },
+    { id: "grinder", icon: "pen", p: null, name: "Grinding pen", why: "Scrapes the coating off traces before repair.", links: [[AE, "https://s.click.aliexpress.com/e/_c3uXun21"]] },
+    { id: "uv-mask", icon: "uv", p: null, name: "UV solder mask & light", why: "Seals trace repairs.", links: [[AE, "https://s.click.aliexpress.com/e/_c4ebbqCZ"]] },
   ]},
   { id: "parts", code: "SP", title: "Spare parts", note: "Common replacement parts. Specific chips and ports depend on which console breaks, so ask me before buying those.", items: [
-    { id: "sticks", icon: "stick", price: 6, name: "Thumbstick modules", why: "Fixes stick drift on PlayStation and Xbox controllers.", links: [[AE, "https://s.click.aliexpress.com/e/_c3oIBTqp"]] },
-    { id: "stick-tip", icon: "tip", price: 8, name: "Joystick desoldering tip", why: "Makes swapping thumbsticks much faster.", links: [[AE, "https://s.click.aliexpress.com/e/_c37R7bRv"]] },
-    { id: "pads", icon: "pads", price: 10, name: "GPU thermal pads", why: "Replaces old pads when cleaning a console.", links: [[AE, "https://s.click.aliexpress.com/e/_c3LREiZ3"]] },
-    { id: "putty", icon: "jar", price: 15, name: "UPSIREN UTP-8 thermal putty", why: "An alternative to pads for PS5 and Xbox.", links: [[AE, "https://s.click.aliexpress.com/e/_c4U15RlH"]] },
-    { id: "joycon-rails", icon: "rails", price: 5, name: "Joy-Con rails", why: "Left and right rails that fix loose Switch Joy-Cons.", links: [[AE, "https://s.click.aliexpress.com/e/_c3Ub9k7N"]] },
-    { id: "switches", icon: "switch", price: 6, name: "Controller switches", why: "Replacement bumper, trigger and button switches.", links: [[AE, "https://s.click.aliexpress.com/e/_c4NrwgFn"]] },
-    { id: "resistors", icon: "resbook", price: 12, name: "Resistor book", why: "A big assortment of tiny resistors.", links: [[AE, "https://s.click.aliexpress.com/e/_c4NVVPTx"]] },
-    { id: "caps", icon: "capbook", price: 15, name: "Capacitor book", why: "A big assortment of tiny capacitors.", links: [[AE, "https://s.click.aliexpress.com/e/_c3zCGFAZ"]] },
+    { id: "sticks", icon: "stick", p: null, name: "Thumbstick modules", why: "Fixes stick drift on PlayStation and Xbox controllers.", links: [[AE, "https://s.click.aliexpress.com/e/_c3oIBTqp"]] },
+    { id: "stick-tip", icon: "tip", p: null, name: "Joystick desoldering tip", why: "Makes swapping thumbsticks much faster.", links: [[AE, "https://s.click.aliexpress.com/e/_c37R7bRv"]] },
+    { id: "pads", icon: "pads", p: null, name: "GPU thermal pads", why: "Replaces old pads when cleaning a console.", links: [[AE, "https://s.click.aliexpress.com/e/_c3LREiZ3"]] },
+    { id: "putty", icon: "jar", p: null, name: "UPSIREN UTP-8 thermal putty", why: "An alternative to pads for PS5 and Xbox.", links: [[AE, "https://s.click.aliexpress.com/e/_c4U15RlH"]] },
+    { id: "joycon-rails", icon: "rails", p: null, name: "Joy-Con rails", why: "Left and right rails that fix loose Switch Joy-Cons.", links: [[AE, "https://s.click.aliexpress.com/e/_c3Ub9k7N"]] },
+    { id: "switches", icon: "switch", p: null, name: "Controller switches", why: "Replacement bumper, trigger and button switches.", links: [[AE, "https://s.click.aliexpress.com/e/_c4NrwgFn"]] },
+    { id: "resistors", icon: "resbook", p: null, name: "Resistor book", why: "A big assortment of tiny resistors.", links: [[AE, "https://s.click.aliexpress.com/e/_c4NVVPTx"]] },
+    { id: "caps", icon: "capbook", p: null, name: "Capacitor book", why: "A big assortment of tiny capacitors.", links: [[AE, "https://s.click.aliexpress.com/e/_c3zCGFAZ"]] },
   ]},
 ];
 
@@ -807,11 +825,19 @@ function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.
 function led(color) { return el("i", "led" + (color ? " " + color : "")); }
 function art(key) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 100 100"); s.setAttribute("class", "art"); s.setAttribute("aria-hidden", "true"); s.innerHTML = I[key] || ""; return s; }
 function tick() { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); s.innerHTML = '<path d="M5 12.5l4.5 4.5L19 7.5"/>'; return s; }
+function money(n) { return "$" + (n < 10 && n % 1 ? n.toFixed(2) : Math.round(n)); }
+function rangeText(p) { return p.length === 1 ? money(p[0]) : "$" + Math.round(p[0]) + "–" + Math.round(p[1]); }
+function priceTip(p) {
+  if (!p) return "Not checked. Tap the shop link to see the price.";
+  return p.length === 1 ? money(p[0]) + " (checked Dec 3, 2026)" : "New shoppers: $" + p[0].toFixed(2) + " · Regular: $" + p[1].toFixed(2) + " (AliExpress US, Dec 3, 2026)";
+}
+function topPrice(it) { return it.p ? it.p[it.p.length - 1] : null; }
 function matches(it) {
+  const v = topPrice(it);
   if (filter === "top") return !!it.pick;
-  if (filter === "u10") return it.price < 10;
-  if (filter === "u50") return it.price >= 10 && it.price <= 50;
-  if (filter === "o50") return it.price > 50;
+  if (filter === "u10") return v != null && v < 10;
+  if (filter === "u50") return v != null && v >= 10 && v <= 50;
+  if (filter === "o50") return v != null && v > 50;
   if (filter === "need") return !bought[it.id];
   return true;
 }
@@ -820,7 +846,7 @@ function renderFacts() {
   const f = document.getElementById("facts"); f.replaceChildren();
   const boughtCount = Object.keys(bought).filter(id => ALL.some(i => i.id === id)).length;
   const facts = [[ALL.length, "Parts"], [ALL.filter(i => i.pick).length, "Top picks"],
-    canMark ? [boughtCount, "Bought so far"] : ["$" + Math.min(...ALL.map(i => i.price)), "Gifts from"]];
+    canMark ? [boughtCount, "Bought so far"] : [money(Math.min(...ALL.filter(i => i.p).map(i => i.p[0]))), "Gifts from"]];
   for (const [n, l] of facts) { const d = el("div", "fact"); d.append(el("b", null, String(n)), el("span", null, l)); f.append(d); }
 }
 
@@ -844,15 +870,17 @@ function render() {
       const plate = el("div", "plate");
       plate.append(art(it.icon));
       plate.append(el("span", "ref", s.code + String(idx + 1).padStart(2, "0")));
-      plate.append(el("span", "price", "~$" + it.price));
+      const pr = el("span", "price" + (it.p ? "" : " na"), it.p ? rangeText(it.p) : "Check price");
+      pr.title = priceTip(it.p); plate.append(pr);
       if (it.pick) { const p = el("span", "pick"); p.title = "Top pick"; p.append(led("amber"), el("span", "t", "Top pick")); plate.append(p); }
       if (b) { const st = el("div", "stamp"); const ok = el("span", "ok"); ok.append(tick()); st.append(ok, el("b", null, "BOUGHT")); plate.append(st); }
       const body = el("div", "body");
       if (it.pick) { const m = el("span", "meta-pick"); m.append(led("amber"), document.createTextNode("Top pick")); body.append(m); }
       body.append(el("div", "name", it.name), el("div", "why", it.why));
       const links = el("div", "links");
-      it.links.forEach(([label, url], i) => {
-        const a = el("a", "buy" + (i === 0 && !b ? " primary" : ""), label + " ↗"); a.href = url; a.target = "_blank"; a.rel = "noopener sponsored"; links.append(a);
+      it.links.forEach(([label, url, lp], i) => {
+        const a = el("a", "buy" + (i === 0 && !b ? " primary" : ""), label + (lp ? " · " + rangeText(lp) : "") + " ↗");
+        a.href = url; a.target = "_blank"; a.rel = "noopener sponsored"; if (lp) a.title = priceTip(lp); links.append(a);
       });
       body.append(links);
       if (canMark) {
