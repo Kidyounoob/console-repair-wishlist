@@ -9,137 +9,223 @@
 <title>Console Repair Wishlist</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <style>
-/* Layout: gallery of product cards in a responsive grid; illustration plate on top with the price floating on it, details below. */
+/* Layout: the page is a circuit board. Animated chip + traces in the hero, then a bill of materials:
+   each item is a component card on green solder mask, with a part number, a price readout and status LEDs.
+   Deliberately single-theme (dark PCB), so every color is set explicitly below. */
 :root {
-  --bg: #f5f5f3;
-  --surface: #ffffff;
-  --plate: #ecebe7;
-  --ink: #141414;
-  --muted: #6b6a66;
-  --line: #e3e2de;
-  --brass: #9a7433;
-  --brass-soft: #f3ece0;
-  --done: #2f6b4f;
-  --done-soft: #e6f0ea;
-  --shadow: 0 1px 2px rgba(20,20,20,.04), 0 8px 24px rgba(20,20,20,.06);
-  --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
-  --font-body: "Geist", "Segoe UI", system-ui, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, Consolas, monospace;
+  color-scheme: dark;
+  --bg: #06100c;          --bg-rgb: 6, 16, 12;
+  --panel: #0b1712;
+  --plate: #0c271b;       --plate-hi: #134232;
+  --chip: #0a0d0c;
+  --line: #1b3027;
+  --silk: #e8f0eb;        --silk-rgb: 232, 240, 235;
+  --muted: #8fa89b;
+  --gold: #e3b95d;        --gold-rgb: 227, 185, 93;     --gold-hi: #f2cc74;
+  --signal-rgb: 255, 221, 145;
+  --amber: #ffb547;       --amber-rgb: 255, 181, 71;
+  --green: #4be38e;       --green-rgb: 75, 227, 142;
+  --font-display: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0f0f0f; --surface: #181818; --plate: #202020; --ink: #f1f0ec; --muted: #9a9893; --line: #2a2a29;
-  --brass: #d3aa62; --brass-soft: #2c2519; --done: #7cc59f; --done-soft: #1a2a22;
-  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35); color-scheme: dark } }
-:root[data-theme="dark"] {
-  --bg: #0f0f0f; --surface: #181818; --plate: #202020; --ink: #f1f0ec; --muted: #9a9893; --line: #2a2a29;
-  --brass: #d3aa62; --brass-soft: #2c2519; --done: #7cc59f; --done-soft: #1a2a22;
-  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35); color-scheme: dark }
-
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
-.wrap { max-width: 1160px; margin: 0 auto; padding-block: 56px 80px;
-  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px));
-  display: flex; flex-direction: column; gap: 56px; }
+body {
+  background-color: var(--bg);
+  background-image: radial-gradient(rgba(var(--silk-rgb), .05) 1px, transparent 1.3px);
+  background-size: 22px 22px;
+  color: var(--silk); font-family: var(--font-body); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* LEDs */
+.led { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex: none; background: rgba(var(--silk-rgb), .14); box-shadow: inset 0 0 0 1px rgba(0,0,0,.45); }
+.led.gold { background: var(--gold); box-shadow: 0 0 8px rgba(var(--gold-rgb), .9); }
+.led.amber { background: var(--amber); box-shadow: 0 0 8px rgba(var(--amber-rgb), .9); }
+.led.green { background: var(--green); box-shadow: 0 0 8px rgba(var(--green-rgb), .9); }
 
 /* Hero */
-header { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 32px 48px; align-items: end; }
-.eyebrow { font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(44px, 8vw, 84px); line-height: .95; letter-spacing: -.01em; margin: 14px 0 0; text-wrap: balance; }
-h1 em { color: var(--brass); }
-.lede { color: var(--muted); margin: 18px 0 0; max-width: 52ch; font-size: 16px; }
-.facts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--ink); }
-.fact { padding: 14px 0 0; display: flex; flex-direction: column; gap: 2px; }
-.fact b { font-family: var(--font-display); font-weight: 400; font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
-.fact span { font-size: 12px; color: var(--muted); }
+.hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--line);
+  background: radial-gradient(720px 440px at 74% 50%, rgba(var(--gold-rgb), .07), transparent 70%); }
+#pcb { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 55% 100% at 74% 50%, #000 42%, transparent 100%);
+          mask-image: radial-gradient(ellipse 55% 100% at 74% 50%, #000 42%, transparent 100%); }
+.hero-in { position: relative; max-width: 1160px; margin: 0 auto; padding-block: 84px 68px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.hero-text { max-width: 640px; display: flex; flex-direction: column; gap: 20px; }
+.eyebrow { display: flex; align-items: center; gap: 10px; font: 500 11.5px/1 var(--font-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
+h1 { font: 700 clamp(38px, 6.4vw, 70px)/.98 var(--font-display); text-transform: uppercase; letter-spacing: -.005em; margin: 0; text-wrap: balance; }
+h1 .hl { color: var(--gold); text-shadow: 0 0 28px rgba(var(--gold-rgb), .35); }
+.cursor { display: inline-block; width: .48em; height: .11em; margin-left: .1em; background: var(--gold); box-shadow: 0 0 12px rgba(var(--gold-rgb), .7); animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.lede { color: var(--muted); margin: 0; font-size: 16.5px; max-width: 52ch; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 520px; margin-top: 8px;
+  border: 1px solid var(--line); border-radius: 10px; background: rgba(var(--bg-rgb), .65); backdrop-filter: blur(4px); }
+.fact { padding: 14px 16px; display: flex; flex-direction: column; gap: 7px; border-left: 1px solid var(--line); min-width: 0; }
+.fact:first-child { border-left: 0; }
+.fact b { font: 600 30px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.fact span { font: 500 10.5px/1.2 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 
-/* Toolbar */
-.toolbar { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between;
-  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 14px; border-bottom: 1px solid var(--line); }
+/* Page body */
+.wrap { max-width: 1160px; margin: 0 auto; padding-block: 0 80px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 56px; }
+.toolbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 6; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between;
+  padding-block: 14px; background: rgba(var(--bg-rgb), .88); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { font: inherit; font-size: 13px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; transition: background .15s, border-color .15s; }
-.chip:hover { border-color: var(--ink); }
-.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-#status { font-size: 13px; color: var(--muted); max-width: 56ch; }
+.chip { font: 500 12.5px/1 var(--font-mono); letter-spacing: .03em; display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px; border-radius: 6px;
+  border: 1px solid var(--line); background: rgba(var(--silk-rgb), .02); color: var(--muted); cursor: pointer; transition: border-color .15s, color .15s, background .15s; }
+.chip:hover { color: var(--silk); border-color: rgba(var(--silk-rgb), .3); }
+.chip[aria-pressed="true"] { color: var(--silk); border-color: rgba(var(--gold-rgb), .7); background: rgba(var(--gold-rgb), .08); }
+.chip[aria-pressed="true"] .led { background: var(--gold); box-shadow: 0 0 8px rgba(var(--gold-rgb), .9); }
+#status { font: 400 12.5px/1.45 var(--font-mono); color: var(--muted); max-width: 60ch; }
+#status::before { content: "> "; color: var(--gold); }
 
 /* Sections */
-section { display: flex; flex-direction: column; gap: 22px; }
-section[hidden] { display: none; }
-.sec-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; }
-h2 { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 4vw, 40px); margin: 0; line-height: 1.05; }
+section { display: flex; flex-direction: column; gap: 20px; }
+.netrow { display: flex; align-items: center; }
+.net { font: 600 11px/1 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; color: var(--bg); background: var(--gold);
+  padding: 6px 20px 6px 10px; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%); }
+.wire { flex: 1; min-width: 24px; height: 1px; background: linear-gradient(90deg, rgba(var(--gold-rgb), .6), rgba(var(--gold-rgb), .1)); }
+.via { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid rgba(var(--gold-rgb), .45); flex: none; }
+.sec-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; }
+h2 { font: 600 clamp(26px, 3.6vw, 36px)/1.05 var(--font-display); text-transform: uppercase; letter-spacing: .01em; margin: 0; }
 .sec-note { color: var(--muted); margin: 0; max-width: 60ch; font-size: 14px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; list-style: none; margin: 0; padding: 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; list-style: none; margin: 0; padding: 0; }
 
-/* Cards */
-.card { background: var(--surface); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--shadow);
-  transition: transform .25s ease, box-shadow .25s ease; }
-.card:hover { transform: translateY(-3px); }
-.plate { position: relative; aspect-ratio: 4 / 3; max-width: 100%; background: var(--plate); display: grid; place-items: center; color: var(--ink); }
-.plate svg { width: 42%; height: auto; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform .35s ease; }
-.card:hover .plate svg { transform: scale(1.06); }
-.price { position: absolute; top: 12px; right: 12px; background: var(--surface); color: var(--ink); font-family: var(--font-mono); font-size: 13px; font-weight: 500;
-  padding: 5px 10px; border-radius: 999px; box-shadow: 0 1px 3px rgba(0,0,0,.08); font-variant-numeric: tabular-nums; }
-.badge { position: absolute; top: 12px; left: 12px; font-family: var(--font-mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
-  background: var(--brass-soft); color: var(--brass); padding: 5px 9px; border-radius: 999px; }
-.stamp { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--plate) 70%, transparent); }
-.stamp span { display: inline-flex; align-items: center; gap: 8px; background: var(--done); color: var(--surface); font-size: 13px; font-weight: 500; padding: 8px 14px; border-radius: 999px; }
+/* Component cards */
+.card { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;
+  transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
+.card:hover { transform: translateY(-3px); border-color: rgba(var(--gold-rgb), .45);
+  box-shadow: 0 16px 40px rgba(0,0,0,.45), 0 0 0 1px rgba(var(--gold-rgb), .12), 0 0 36px rgba(var(--gold-rgb), .08); }
+.plate { position: relative; aspect-ratio: 4 / 3; max-width: 100%; display: grid; place-items: center; overflow: hidden; border-bottom: 1px solid var(--line);
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96' fill='none' stroke='%23e3b95d' stroke-opacity='.16' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'><path d='M0 24H28L40 36H58M96 24H76L68 16V9M0 72H16L28 60H52L64 72H96M44 0V12M44 96V86L52 78H60'/><circle cx='61' cy='36' r='3'/><circle cx='68' cy='6' r='3'/><circle cx='44' cy='15' r='3'/><circle cx='63' cy='78' r='3'/></svg>") 0 0 / 96px 96px,
+    radial-gradient(120% 100% at 50% 35%, var(--plate-hi), var(--plate)); }
+.plate::before { /* silkscreen corner marks */
+  content: ""; position: absolute; inset: 9px; z-index: 1; pointer-events: none; opacity: .4;
+  background:
+    linear-gradient(var(--silk), var(--silk)) top left / 12px 1px no-repeat,
+    linear-gradient(var(--silk), var(--silk)) top left / 1px 12px no-repeat,
+    linear-gradient(var(--silk), var(--silk)) top right / 12px 1px no-repeat,
+    linear-gradient(var(--silk), var(--silk)) top right / 1px 12px no-repeat,
+    linear-gradient(var(--silk), var(--silk)) bottom left / 12px 1px no-repeat,
+    linear-gradient(var(--silk), var(--silk)) bottom left / 1px 12px no-repeat,
+    linear-gradient(var(--silk), var(--silk)) bottom right / 12px 1px no-repeat,
+    linear-gradient(var(--silk), var(--silk)) bottom right / 1px 12px no-repeat; }
+.plate::after { /* cursor spotlight */
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 40%), rgba(var(--gold-rgb), .22), transparent 65%); }
+.card:hover .plate::after { opacity: 1; }
+.plate svg { position: relative; z-index: 1; width: 40%; height: auto; fill: none; stroke: var(--silk); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .92;
+  transition: transform .35s ease, stroke .25s, filter .25s; }
+.card:hover .plate svg { stroke: var(--gold); transform: scale(1.06); filter: drop-shadow(0 0 6px rgba(var(--gold-rgb), .55)); }
+.ref { position: absolute; z-index: 2; top: 17px; left: 19px; font: 500 11px/1 var(--font-mono); letter-spacing: .1em; color: rgba(var(--silk-rgb), .72); }
+.price { position: absolute; z-index: 2; top: 13px; right: 13px; font: 600 13.5px/1 var(--font-mono); color: var(--gold); font-variant-numeric: tabular-nums;
+  background: rgba(var(--bg-rgb), .86); border: 1px solid rgba(var(--gold-rgb), .4); padding: 6px 9px; border-radius: 6px; text-shadow: 0 0 10px rgba(var(--gold-rgb), .55); }
+.pick { position: absolute; z-index: 2; left: 18px; bottom: 15px; display: inline-flex; align-items: center; gap: 7px;
+  font: 500 10px/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--amber); }
+.stamp { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: rgba(var(--bg-rgb), .66); }
+.stamp span { display: inline-flex; align-items: center; gap: 9px; font: 600 12px/1 var(--font-mono); letter-spacing: .16em; color: var(--green);
+  border: 1px solid rgba(var(--green-rgb), .55); background: rgba(var(--bg-rgb), .85); padding: 9px 14px; border-radius: 6px; text-shadow: 0 0 10px rgba(var(--green-rgb), .5); }
+.card.is-bought .plate svg { opacity: .35; }
 .body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
-.name { font-weight: 600; font-size: 15px; line-height: 1.3; }
-.why { color: var(--muted); font-size: 13.5px; flex: 1; }
+.meta-pick { display: none; align-items: center; gap: 7px; font: 500 10px/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--amber); }
+.name { font-weight: 600; font-size: 15.5px; line-height: 1.3; }
 .card.is-bought .name { color: var(--muted); }
+.why { color: var(--muted); font-size: 13.5px; flex: 1; }
 .links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.buy { font-size: 13px; font-weight: 500; color: var(--ink); text-decoration: none; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); transition: border-color .15s, background .15s; }
-.buy:hover { border-color: var(--ink); }
-.buy.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.buy.primary:hover { opacity: .88; }
-.bought-btn { font: inherit; font-size: 13px; font-weight: 500; margin-top: 4px; padding: 8px 12px; border-radius: 8px; cursor: pointer;
-  border: 1px dashed var(--line); background: transparent; color: var(--muted); text-align: center; transition: color .15s, border-color .15s; }
-.bought-btn:hover { color: var(--done); border-color: var(--done); border-style: solid; }
-.bought-note { font-size: 13px; color: var(--done); margin-top: 4px; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
-.undo { font: inherit; font-size: 12px; color: var(--muted); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 0; }
-a:focus-visible, button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.buy { font: 500 12.5px/1 var(--font-mono); color: var(--silk); text-decoration: none; padding: 9px 12px; border-radius: 6px; border: 1px solid var(--line);
+  transition: border-color .15s, color .15s, background .15s, box-shadow .15s; }
+.buy:hover { border-color: rgba(var(--gold-rgb), .6); color: var(--gold); }
+.buy.primary { background: var(--gold); color: var(--bg); border-color: var(--gold); }
+.buy.primary:hover { background: var(--gold-hi); color: var(--bg); box-shadow: 0 0 18px rgba(var(--gold-rgb), .35); }
+.bought-btn { font: 500 12.5px/1 var(--font-mono); display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; padding: 10px 12px;
+  border-radius: 6px; cursor: pointer; border: 1px dashed var(--line); background: transparent; color: var(--muted); transition: color .15s, border-color .15s; }
+.bought-btn:hover { color: var(--green); border-color: rgba(var(--green-rgb), .6); border-style: solid; }
+.bought-btn:hover .led { background: var(--green); box-shadow: 0 0 8px rgba(var(--green-rgb), .9); }
+.bought-note { font: 500 12.5px/1.3 var(--font-mono); color: var(--green); margin-top: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.bought-note span { display: inline-flex; align-items: center; gap: 8px; }
+.undo { font: inherit; color: var(--muted); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 0; }
 
-/* Thank-you overlay */
-.thanks { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(10,10,10,.45); backdrop-filter: blur(4px);
+/* Thank-you */
+.thanks { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(2, 6, 4, .72); backdrop-filter: blur(6px);
   padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
-.thanks-card { background: var(--surface); border-radius: 20px; padding: 36px 32px 28px; max-width: 420px; width: 100%; text-align: center; box-shadow: 0 24px 64px rgba(0,0,0,.25);
-  display: flex; flex-direction: column; gap: 12px; align-items: center; animation: pop .35s cubic-bezier(.2,.9,.3,1.2); }
-.thanks-card svg { width: 56px; height: 56px; color: var(--done); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.thanks-card h3 { font-family: var(--font-display); font-weight: 400; font-size: 40px; margin: 0; line-height: 1; }
-.thanks-card p { color: var(--muted); margin: 0; }
-.thanks-card button { font: inherit; font-weight: 500; margin-top: 10px; padding: 10px 22px; border-radius: 999px; border: 0; background: var(--ink); color: var(--bg); cursor: pointer; }
+.thanks-card { position: relative; background: var(--panel); border: 1px solid rgba(var(--green-rgb), .35); border-radius: 14px; padding: 36px 30px 28px; max-width: 440px; width: 100%;
+  text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: center;
+  box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 60px rgba(var(--green-rgb), .1); animation: pop .4s cubic-bezier(.2,.9,.3,1.2); }
 @keyframes pop { from { transform: scale(.92); opacity: .4; } to { transform: none; opacity: 1; } }
+.burst { position: relative; width: 72px; height: 72px; }
+.burst svg { width: 72px; height: 72px; fill: none; stroke: var(--green); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 8px rgba(var(--green-rgb), .6)); }
+.burst circle { stroke-dasharray: 164; stroke-dashoffset: 164; animation: draw .6s ease-out forwards; }
+.burst path { stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw .4s .45s ease-out forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.spark { position: absolute; left: 50%; top: 50%; width: 2px; height: 10px; margin: -5px 0 0 -1px; border-radius: 2px; background: var(--gold);
+  box-shadow: 0 0 6px rgba(var(--gold-rgb), .9); opacity: 0; animation: spark .7s .5s ease-out forwards; }
+@keyframes spark { 0% { opacity: 1; transform: rotate(var(--a)) translateY(-36px) scaleY(1); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-64px) scaleY(.4); } }
+.tag { font: 500 11px/1 var(--font-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--green); }
+.thanks-card h3 { font: 700 40px/1 var(--font-display); text-transform: uppercase; margin: 0; }
+.thanks-card p { color: var(--muted); margin: 0; }
+.thanks-card button { font: 600 13px/1 var(--font-mono); letter-spacing: .05em; margin-top: 12px; padding: 12px 22px; border-radius: 6px; border: 0; background: var(--gold); color: var(--bg); cursor: pointer; }
 
-footer { border-top: 1px solid var(--line); padding-top: 20px; display: flex; flex-wrap: wrap; gap: 8px 32px; font-size: 13px; color: var(--muted); }
-footer a { color: var(--ink); }
+/* Footer */
+footer { border-top: 1px solid var(--line); padding-top: 22px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px 32px; font-size: 13px; color: var(--muted); }
+.silk { font: 500 11px/1.7 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: rgba(var(--silk-rgb), .55); }
+.notes { display: flex; flex-direction: column; gap: 4px; max-width: 70ch; }
+footer a { color: var(--gold); }
 
 @media (max-width: 760px) {
-  header { grid-template-columns: 1fr; }
-  .wrap { padding-block: 36px 64px; gap: 40px; }
-  .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+  .hero-in { padding-block: 56px 44px; }
+  #pcb { -webkit-mask-image: radial-gradient(ellipse 75% 70% at 74% 55%, rgba(0,0,0,.55) 30%, transparent 100%);
+                 mask-image: radial-gradient(ellipse 75% 70% at 74% 55%, rgba(0,0,0,.55) 30%, transparent 100%); }
+  .wrap { gap: 44px; }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+@media (max-width: 560px) {
+  .grid { grid-template-columns: 1fr; gap: 12px; }
+  .card { flex-direction: row; }
+  .plate { width: 112px; flex: none; aspect-ratio: auto; border-bottom: 0; border-right: 1px solid var(--line); }
+  .plate::before { inset: 6px; }
+  .plate svg { width: 50px; }
+  .ref { top: 11px; left: 11px; font-size: 9.5px; }
+  .price { top: auto; bottom: 10px; right: 50%; transform: translateX(50%); font-size: 12px; padding: 5px 7px; }
+  .pick { left: auto; right: 11px; bottom: auto; top: 11px; }
+  .pick .t { display: none; }
+  .meta-pick { display: inline-flex; }
+  .body { padding: 13px 14px 14px; }
+  .fact { padding: 12px; }
+  .fact b { font-size: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .burst circle, .burst path { stroke-dashoffset: 0; }
+  .spark { display: none; }
+}
 </style>
 
-<div class="wrap">
-  <header>
-    <div>
-      <div class="eyebrow">Wishlist · Console &amp; controller repair</div>
-      <h1>Tools for the <em>repair bench</em></h1>
+<header class="hero">
+  <canvas id="pcb" aria-hidden="true"></canvas>
+  <div class="hero-in">
+    <div class="hero-text">
+      <div class="eyebrow"><span class="led gold"></span>BOM // Console + controller repair</div>
+      <h1>Help me build my <span class="hl">repair bench</span><span class="cursor" aria-hidden="true"></span></h1>
       <p class="lede">I'm learning to fix game consoles and controllers. These are the tools a repair YouTuber recommends, sorted by what would help me most right now.</p>
+      <div class="facts" id="facts"></div>
     </div>
-    <div class="facts" id="facts"></div>
-  </header>
+  </div>
+</header>
 
+<div class="wrap">
   <div class="toolbar">
     <div class="chips" role="group" aria-label="Filter items">
-      <button class="chip" type="button" data-f="all" aria-pressed="true">All</button>
-      <button class="chip" type="button" data-f="top" aria-pressed="false">Top picks</button>
-      <button class="chip" type="button" data-f="u10" aria-pressed="false">Under $10</button>
-      <button class="chip" type="button" data-f="u50" aria-pressed="false">$10–50</button>
-      <button class="chip" type="button" data-f="o50" aria-pressed="false">$50+</button>
+      <button class="chip" type="button" data-f="all" aria-pressed="true"><i class="led"></i>All</button>
+      <button class="chip" type="button" data-f="top" aria-pressed="false"><i class="led"></i>Top picks</button>
+      <button class="chip" type="button" data-f="u10" aria-pressed="false"><i class="led"></i>Under $10</button>
+      <button class="chip" type="button" data-f="u50" aria-pressed="false"><i class="led"></i>$10–50</button>
+      <button class="chip" type="button" data-f="o50" aria-pressed="false"><i class="led"></i>$50+</button>
     </div>
     <div id="status">Bought something? Let me know so nobody doubles up.</div>
   </div>
@@ -147,17 +233,21 @@ footer a { color: var(--ink); }
   <main id="sections" style="display:flex;flex-direction:column;gap:64px"></main>
 
   <footer>
-    <span>Prices are rough guides and change often. Check the shop for the current price.</span>
-    <span>AliExpress shipping can take 1–3 weeks.</span>
-    <span>Picks from <a href="https://joeydoestech.com/soldering-tools" target="_blank" rel="noopener">joeydoestech.com</a>. Links are his affiliate links, so your price stays the same.</span>
+    <div class="silk">Console-repair-wishlist · Rev C · 2026</div>
+    <div class="notes">
+      <span>Prices are rough guides and change often. Check the shop for the current price.</span>
+      <span>AliExpress shipping can take 1–3 weeks.</span>
+      <span>Picks from <a href="https://joeydoestech.com/soldering-tools" target="_blank" rel="noopener">joeydoestech.com</a>. Links are his affiliate links, so your price stays the same.</span>
+    </div>
   </footer>
 </div>
 
 <div class="thanks" id="thanks" hidden role="dialog" aria-modal="true" aria-labelledby="thanks-title">
   <div class="thanks-card">
-    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26"/><path d="M21 33l7 7 15-16"/></svg>
+    <div class="burst" id="burst"></div>
+    <div class="tag">Marked as bought</div>
     <h3 id="thanks-title">Thank you!</h3>
-    <p id="thanks-msg">This means a lot. It's crossed off now so nobody else buys it.</p>
+    <p id="thanks-msg">This means a lot. It's marked as bought so nobody else gets it.</p>
     <button type="button" id="thanks-close">You're welcome</button>
   </div>
 </div>
@@ -209,7 +299,7 @@ const I = {
 
 const AE = "AliExpress", AMZ = "Amazon";
 const SECTIONS = [
-  { id: "starter", title: "Starter kit", note: "Everything for most controller and console repairs. This is the best place to start.", items: [
+  { id: "starter", code: "ST", title: "Starter kit", note: "Everything for most controller and console repairs. This is the best place to start.", items: [
     { id: "iron", icon: "iron", price: 45, name: "Soldering iron", why: "Temperature-controlled iron he uses every day. There's a cheaper one from the same brand too.", pick: true,
       links: [[AE, "https://s.click.aliexpress.com/e/_c431EZNF"], ["Cheaper option", "https://s.click.aliexpress.com/e/_c4oZsMg5"]] },
     { id: "flux-kingbo", icon: "syringe", price: 8, name: "Kingbo flux", why: "Makes solder flow cleanly. You go through a lot of it.", pick: true, links: [[AE, "https://s.click.aliexpress.com/e/_c3qv6D9J"]] },
@@ -226,7 +316,7 @@ const SECTIONS = [
     { id: "holder", icon: "stand", price: 6, name: "Solder holder", why: "Keeps the solder reel within reach.", links: [[AE, "https://s.click.aliexpress.com/e/_c31GMA25"]] },
     { id: "gloves", icon: "glove", price: 5, name: "Gloves", why: "Keeps flux and alcohol off my hands.", links: [[AE, "https://s.click.aliexpress.com/e/_c3v5QNqp"]] },
   ]},
-  { id: "cleaning", title: "Cleaning", note: "Cheap stuff I'll use on almost every repair. These make good small gifts or stocking stuffers.", items: [
+  { id: "cleaning", code: "CL", title: "Cleaning", note: "Cheap stuff I'll use on almost every repair. These make good small gifts or stocking stuffers.", items: [
     { id: "ipa", icon: "bottle", price: 12, name: "Isopropyl alcohol", why: "Cleans flux and grime off boards.", pick: true, links: [[AMZ, "https://amzn.to/4o721s6"]] },
     { id: "mx4", icon: "tube", price: 8, name: "Arctic MX-4 thermal paste", why: "Fresh paste on the chips keeps a console from overheating.", pick: true, links: [[AE, "https://s.click.aliexpress.com/e/_c2xKYpnd"]] },
     { id: "ipa-bottle", icon: "dispenser", price: 4, name: "IPA dispenser bottle", why: "Puts out just a little alcohol at a time.", links: [[AE, "https://s.click.aliexpress.com/e/_c2uJSkmV"]] },
@@ -237,7 +327,7 @@ const SECTIONS = [
     { id: "buds", icon: "buds", price: 3, name: "Cotton buds", why: "For cleaning into tight spots.", links: [[AE, "https://s.click.aliexpress.com/e/_c39lINEv"]] },
     { id: "sponge", icon: "sponge", price: 4, name: "Nano cleaning sponge", why: "Cleans dirty plastic shells.", links: [[AE, "https://s.click.aliexpress.com/e/_c41entvR"]] },
   ]},
-  { id: "levelup", title: "Board repair", note: "Bigger gifts for replacing HDMI ports, charging ports and chips. The hot air station and microscope are the big ones.", items: [
+  { id: "levelup", code: "BR", title: "Board repair", note: "Bigger gifts for replacing HDMI ports, charging ports and chips. The hot air station and microscope are the big ones.", items: [
     { id: "hot-air", icon: "hotair", price: 90, name: "Hot air station", why: "Removes and fits chips and ports. The biggest upgrade on the list.", pick: true,
       links: [["Shop", "https://geni.us/sYFRAL"], ["Cheaper option", "https://s.click.aliexpress.com/e/_c4lnklmp"]] },
     { id: "microscope", icon: "scope", price: 120, name: "Microscope", why: "For parts too small to see properly.", pick: true, links: [[AMZ, "https://amzn.to/4uXjwyz"]] },
@@ -252,7 +342,7 @@ const SECTIONS = [
     { id: "grinder", icon: "pen", price: 25, name: "Grinding pen", why: "Scrapes the coating off traces before repair.", links: [[AE, "https://s.click.aliexpress.com/e/_c3uXun21"]] },
     { id: "uv-mask", icon: "uv", price: 8, name: "UV solder mask & light", why: "Seals trace repairs.", links: [[AE, "https://s.click.aliexpress.com/e/_c4ebbqCZ"]] },
   ]},
-  { id: "parts", title: "Spare parts", note: "Common replacement parts. Specific chips and ports depend on which console breaks, so ask me before buying those.", items: [
+  { id: "parts", code: "SP", title: "Spare parts", note: "Common replacement parts. Specific chips and ports depend on which console breaks, so ask me before buying those.", items: [
     { id: "sticks", icon: "stick", price: 6, name: "Thumbstick modules", why: "Fixes stick drift on PlayStation and Xbox controllers.", links: [[AE, "https://s.click.aliexpress.com/e/_c3oIBTqp"]] },
     { id: "stick-tip", icon: "tip", price: 8, name: "Joystick desoldering tip", why: "Makes swapping thumbsticks much faster.", links: [[AE, "https://s.click.aliexpress.com/e/_c37R7bRv"]] },
     { id: "pads", icon: "pads", price: 10, name: "GPU thermal pads", why: "Replaces old pads when cleaning a console.", links: [[AE, "https://s.click.aliexpress.com/e/_c3LREiZ3"]] },
@@ -271,6 +361,7 @@ let myId = null, isOwner = false, canMark = false, db = null, filter = "all";
 const busy = new Set();
 
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function led(color) { return el("i", "led" + (color ? " " + color : "")); }
 function svg(key) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 64 64"); s.setAttribute("aria-hidden", "true"); s.innerHTML = I[key] || I.bits; return s; }
 function matches(it) {
   if (filter === "top") return !!it.pick;
@@ -282,8 +373,10 @@ function matches(it) {
 
 function renderFacts() {
   const f = document.getElementById("facts"); f.replaceChildren();
-  const visibleBought = isOwner ? 0 : Object.keys(bought).filter(id => ALL.some(i => i.id === id)).length;
-  const facts = [[ALL.length, "items"], [ALL.filter(i => i.pick).length, "top picks"], [canMark || visibleBought ? visibleBought : "$" + Math.min(...ALL.map(i => i.price)), canMark || visibleBought ? "already bought" : "gifts from"]];
+  const showBought = canMark && !isOwner;
+  const boughtCount = Object.keys(bought).filter(id => ALL.some(i => i.id === id)).length;
+  const facts = [[ALL.length, "Parts"], [ALL.filter(i => i.pick).length, "Top picks"],
+    showBought ? [boughtCount, "Bought so far"] : ["$" + Math.min(...ALL.map(i => i.price)), "Gifts from"]];
   for (const [n, l] of facts) { const d = el("div", "fact"); d.append(el("b", null, String(n)), el("span", null, l)); f.append(d); }
 }
 
@@ -294,18 +387,24 @@ function render() {
   for (const s of SECTIONS) {
     const items = s.items.filter(matches);
     const sec = el("section"); sec.id = s.id; sec.hidden = items.length === 0;
-    const head = el("div", "sec-head");
+    const netrow = el("div", "netrow");
+    const count = items.length === s.items.length ? s.items.length + " parts" : items.length + " of " + s.items.length + " parts";
+    netrow.append(el("span", "net", s.code + " · " + count), el("span", "wire"), el("span", "via"));
+    const head = el("div", "sec-title");
     head.append(el("h2", null, s.title), el("p", "sec-note", s.note));
     const ul = el("ul", "grid");
-    for (const it of items) {
+    s.items.forEach((it, idx) => {
+      if (!matches(it)) return;
       const b = isOwner ? null : bought[it.id];
       const li = el("li", "card" + (b ? " is-bought" : ""));
       const plate = el("div", "plate");
       plate.append(svg(it.icon));
+      plate.append(el("span", "ref", s.code + String(idx + 1).padStart(2, "0")));
       plate.append(el("span", "price", "~$" + it.price));
-      if (it.pick) plate.append(el("span", "badge", "Top pick"));
-      if (b) { const st = el("div", "stamp"); const sp = el("span", null, "✓ Bought"); st.append(sp); plate.append(st); }
+      if (it.pick) { const p = el("span", "pick"); p.title = "Top pick"; p.append(led("amber"), el("span", "t", "Top pick")); plate.append(p); }
+      if (b) { const st = el("div", "stamp"); const sp = el("span"); sp.append(led("green"), document.createTextNode("BOUGHT")); st.append(sp); plate.append(st); }
       const body = el("div", "body");
+      if (it.pick) { const m = el("span", "meta-pick"); m.append(led("amber"), document.createTextNode("Top pick")); body.append(m); }
       body.append(el("div", "name", it.name), el("div", "why", it.why));
       const links = el("div", "links");
       it.links.forEach(([label, url], i) => {
@@ -313,22 +412,33 @@ function render() {
       });
       body.append(links);
       if (b && b.by === myId) {
-        const n = el("div", "bought-note"); n.append(el("span", null, "You bought this. Thank you!"));
+        const n = el("div", "bought-note"); const t = el("span"); t.append(led("green"), document.createTextNode("You bought this. Thank you!")); n.append(t);
         const u = el("button", "undo", "Undo"); u.type = "button"; u.disabled = busy.has(it.id); u.onclick = () => mark(it, false); n.append(u); body.append(n);
       } else if (b) {
-        body.append(el("div", "bought-note", "Someone already bought this"));
+        const n = el("div", "bought-note"); const t = el("span"); t.append(led("green"), document.createTextNode("Already bought")); n.append(t); body.append(n);
       } else if (canMark) {
-        const btn = el("button", "bought-btn", "✓ I bought this"); btn.type = "button"; btn.disabled = busy.has(it.id); btn.onclick = () => mark(it, true); body.append(btn);
+        const btn = el("button", "bought-btn"); btn.type = "button"; btn.append(led(), document.createTextNode("I bought this"));
+        btn.disabled = busy.has(it.id); btn.onclick = () => mark(it, true); body.append(btn);
       }
       li.append(plate, body); ul.append(li);
-    }
-    sec.append(head, ul); root.append(sec);
+    });
+    sec.append(netrow, head, ul); root.append(sec);
   }
 }
 
+// Spotlight that follows the cursor across a card's plate
+document.getElementById("sections").addEventListener("pointermove", e => {
+  const card = e.target.closest && e.target.closest(".card"); if (!card) return;
+  const plate = card.querySelector(".plate"); const r = plate.getBoundingClientRect();
+  plate.style.setProperty("--mx", (e.clientX - r.left) + "px"); plate.style.setProperty("--my", (e.clientY - r.top) + "px");
+});
+
 const thanks = document.getElementById("thanks");
 function showThanks(it) {
-  document.getElementById("thanks-msg").textContent = "Thank you so much for the " + it.name.toLowerCase() + "! It's crossed off now so nobody else buys it.";
+  document.getElementById("thanks-msg").textContent = "Thank you so much for the " + it.name + "! It's marked as bought so nobody else gets it.";
+  const burst = document.getElementById("burst");
+  burst.innerHTML = '<svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="26" transform="rotate(-90 36 36)"/><path d="M25 37l7 7 15-16"/></svg>';
+  for (let i = 0; i < 12; i++) { const s = el("i", "spark"); s.style.setProperty("--a", (i * 30) + "deg"); burst.append(s); }
   thanks.hidden = false; document.getElementById("thanks-close").focus();
 }
 document.getElementById("thanks-close").onclick = () => { thanks.hidden = true; };
@@ -361,6 +471,7 @@ document.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () =
 
 render();
 
+// Shared "bought" list (only on the Claude-hosted page)
 (async () => {
   const fallback = "Bought something? Let me know so nobody doubles up.";
   if (!window.claude?.use) return;
@@ -380,6 +491,191 @@ render();
     statusEl.textContent = canMark ? "Bought something? Tap \"I bought this\" so it's crossed off for everyone." : fallback;
     render();
   }, () => { clearTimeout(timer); canMark = false; statusEl.textContent = fallback; render(); });
+})();
+
+// Hero: a chip with traces routed out to vias and pads, and signals running along them
+(function pcb() {
+  const cv = document.getElementById("pcb");
+  const host = cv && cv.parentElement;
+  const ctx = cv && cv.getContext && cv.getContext("2d");
+  if (!ctx) return;
+  const cs = getComputedStyle(document.documentElement);
+  const v = (n, d) => cs.getPropertyValue(n).trim() || d;
+  const GOLD = v("--gold-rgb", "227, 185, 93"), SIG = v("--signal-rgb", "255, 221, 145"), SILK = v("--silk-rgb", "232, 240, 235");
+  const CHIP = v("--chip", "#0a0d0c"), BG = v("--bg", "#06100c");
+  const reduce = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)").matches : false;
+  const G = 18;
+  const DIRS = [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+  let W = 0, H = 0, dpr = 1, traces = [], pulses = [], layer = null, raf = 0, last = 0, visible = true;
+
+  function seeded(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function roundRect(g, x, y, w, h, r) {
+    if (g.roundRect) { g.roundRect(x, y, w, h, r); return; }
+    g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+
+  function build() {
+    const box = host.getBoundingClientRect();
+    W = Math.max(1, Math.round(box.width)); H = Math.max(1, Math.round(box.height));
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const rand = seeded(1337);
+    const cols = Math.ceil(W / G) + 1, rows = Math.ceil(H / G) + 1;
+    const used = new Uint8Array(cols * rows);
+    const inb = (c, r) => c >= 0 && r >= 0 && c < cols && r < rows;
+    const free = (c, r) => inb(c, r) && !used[r * cols + c];
+    const mark = (c, r) => { if (inb(c, r)) used[r * cols + c] = 1; };
+    const narrow = W < 760, half = narrow ? 3 : 4;
+    const cc = Math.round(cols * 0.74), cr = Math.round(rows * 0.5);
+    for (let c = cc - half; c <= cc + half; c++) for (let r = cr - half; r <= cr + half; r++) mark(c, r);
+    const chip = { x0: (cc - half) * G, y0: (cr - half) * G, x1: (cc + half) * G, y1: (cr + half) * G };
+
+    const starts = [];
+    for (let i = -half + 1; i <= half - 1; i++) {
+      starts.push({ c: cc + half + 1, r: cr + i, d: 0, e: [chip.x1, (cr + i) * G] });
+      starts.push({ c: cc - half - 1, r: cr + i, d: 4, e: [chip.x0, (cr + i) * G] });
+      starts.push({ c: cc + i, r: cr - half - 1, d: 6, e: [(cc + i) * G, chip.y0] });
+      starts.push({ c: cc + i, r: cr + half + 1, d: 2, e: [(cc + i) * G, chip.y1] });
+    }
+    for (let i = starts.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); const t = starts[i]; starts[i] = starts[j]; starts[j] = t; }
+
+    traces = [];
+    for (const s of starts) {
+      if (!free(s.c, s.r) || rand() < 0.15) continue;
+      let c = s.c, r = s.r, d = s.d, steps = 0;
+      const pts = [s.e, [c * G, r * G]];
+      mark(c, r);
+      const max = 5 + Math.floor(rand() * 36);
+      let run = 1 + Math.floor(rand() * 4);
+      while (steps < max) {
+        let want = d;
+        if (run <= 0) { want = (d + (rand() < 0.5 ? 1 : 7)) % 8; run = 2 + Math.floor(rand() * 8); }
+        let nd = -1;
+        for (const o of [want, d, (d + 1) % 8, (d + 7) % 8]) {
+          const dx = DIRS[o][0], dy = DIRS[o][1];
+          if (!free(c + dx, r + dy)) continue;
+          if (dx && dy && (!free(c + dx, r) || !free(c, r + dy))) continue;   // no crossing diagonals
+          nd = o; break;
+        }
+        if (nd < 0) break;
+        if (nd !== d) pts.push([c * G, r * G]);
+        c += DIRS[nd][0]; r += DIRS[nd][1]; mark(c, r);
+        d = nd; steps++; run--;
+      }
+      pts.push([c * G, r * G]);
+      if (steps < 2) continue;
+      const clean = pts.filter((p, i) => i === 0 || p[0] !== pts[i - 1][0] || p[1] !== pts[i - 1][1]);
+      let len = 0; const seg = [];
+      for (let i = 1; i < clean.length; i++) { const l = Math.hypot(clean[i][0] - clean[i - 1][0], clean[i][1] - clean[i - 1][1]); seg.push(l); len += l; }
+      traces.push({ pts: clean, seg, len, end: rand() < 0.6 ? "via" : "pad", flash: 0 });
+    }
+
+    // Static layer: traces, vias, pads, chip
+    layer = document.createElement("canvas"); layer.width = cv.width; layer.height = cv.height;
+    const g = layer.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.lineCap = "round"; g.lineJoin = "round";
+    g.strokeStyle = "rgba(" + GOLD + ", .26)"; g.lineWidth = 1.6;
+    for (const t of traces) { g.beginPath(); g.moveTo(t.pts[0][0], t.pts[0][1]); for (let i = 1; i < t.pts.length; i++) g.lineTo(t.pts[i][0], t.pts[i][1]); g.stroke(); }
+    for (const t of traces) {
+      const p = t.pts[t.pts.length - 1];
+      if (t.end === "via") { g.beginPath(); g.arc(p[0], p[1], 3.4, 0, Math.PI * 2); g.fillStyle = BG; g.fill(); g.strokeStyle = "rgba(" + GOLD + ", .5)"; g.lineWidth = 1.6; g.stroke(); }
+      else { g.fillStyle = "rgba(" + GOLD + ", .4)"; g.fillRect(p[0] - 3.5, p[1] - 3.5, 7, 7); }
+    }
+    const pad = G * 0.9;
+    g.setLineDash([3, 4]); g.strokeStyle = "rgba(" + SILK + ", .18)"; g.lineWidth = 1;
+    g.strokeRect(chip.x0 - pad, chip.y0 - pad, chip.x1 - chip.x0 + pad * 2, chip.y1 - chip.y0 + pad * 2);
+    g.setLineDash([]);
+    g.fillStyle = "rgba(" + GOLD + ", .75)";
+    for (const s of starts) {
+      const ex = s.e[0], ey = s.e[1], L = G * 0.7, T = 4;
+      if (s.d === 0) g.fillRect(ex, ey - T / 2, L, T);
+      else if (s.d === 4) g.fillRect(ex - L, ey - T / 2, L, T);
+      else if (s.d === 6) g.fillRect(ex - T / 2, ey - L, T, L);
+      else g.fillRect(ex - T / 2, ey, T, L);
+    }
+    g.beginPath(); roundRect(g, chip.x0, chip.y0, chip.x1 - chip.x0, chip.y1 - chip.y0, 6);
+    g.fillStyle = CHIP; g.fill(); g.strokeStyle = "rgba(" + SILK + ", .22)"; g.lineWidth = 1; g.stroke();
+    g.beginPath(); g.arc(chip.x0 + 10, chip.y0 + 10, 2.6, 0, Math.PI * 2); g.fillStyle = "rgba(" + SILK + ", .35)"; g.fill();
+    const fs = narrow ? 9 : 11, cx = (chip.x0 + chip.x1) / 2, cy = (chip.y0 + chip.y1) / 2;
+    g.font = "600 " + fs + 'px "JetBrains Mono", ui-monospace, monospace'; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillStyle = "rgba(" + SILK + ", .62)";
+    g.fillText("REPAIR", cx, cy - fs * 0.75); g.fillText("BENCH", cx, cy + fs * 0.75);
+    g.font = "500 " + (fs - 1) + 'px "JetBrains Mono", ui-monospace, monospace'; g.textAlign = "left"; g.fillStyle = "rgba(" + SILK + ", .45)";
+    g.fillText("U1", chip.x0 - pad, chip.y0 - pad - 9);
+
+    pulses = [];
+    if (traces.length) { const n = Math.min(16, Math.max(5, Math.round(traces.length * 0.35))); for (let i = 0; i < n; i++) pulses.push(spawn(true)); }
+    paint(0);
+  }
+
+  function spawn(initial) { return { t: traces[Math.floor(Math.random() * traces.length)], d: -Math.random() * (initial ? 900 : 400), v: 80 + Math.random() * 110 }; }
+  function pointAt(t, dist) {
+    let acc = 0;
+    for (let i = 0; i < t.seg.length; i++) {
+      const l = t.seg[i];
+      if (dist <= acc + l || i === t.seg.length - 1) {
+        const k = l ? Math.min(1, Math.max(0, (dist - acc) / l)) : 0, a = t.pts[i], b = t.pts[i + 1];
+        return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+      }
+      acc += l;
+    }
+    return t.pts[0];
+  }
+  function strokePart(t, a, b) {
+    ctx.beginPath();
+    const p0 = pointAt(t, a); ctx.moveTo(p0[0], p0[1]);
+    let acc = 0;
+    for (let i = 0; i < t.seg.length; i++) { acc += t.seg[i]; if (acc > a && acc < b) ctx.lineTo(t.pts[i + 1][0], t.pts[i + 1][1]); }
+    const p1 = pointAt(t, b); ctx.lineTo(p1[0], p1[1]);
+    ctx.stroke();
+  }
+  function drawPulse(p) {
+    const t = p.t, head = Math.min(p.d, t.len), start = Math.max(0, p.d - 54);
+    if (p.d <= 0 || start >= t.len) return;
+    ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.lineWidth = 2;
+    const N = 6;
+    for (let k = 0; k < N; k++) {
+      const a = start + (head - start) * (k / N), b = start + (head - start) * ((k + 1) / N);
+      if (b - a < 0.5) continue;
+      ctx.strokeStyle = "rgba(" + SIG + ", " + (0.12 + 0.75 * (k + 1) / N).toFixed(3) + ")";
+      strokePart(t, a, b);
+    }
+    if (p.d <= t.len) {
+      const q = pointAt(t, head);
+      ctx.save(); ctx.shadowColor = "rgba(" + SIG + ", .95)"; ctx.shadowBlur = 12; ctx.fillStyle = "rgb(" + SIG + ")";
+      ctx.beginPath(); ctx.arc(q[0], q[1], 2.3, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+  }
+  function paint(dt) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    if (layer) ctx.drawImage(layer, 0, 0, W, H);
+    if (reduce) return;
+    for (const p of pulses) {
+      const before = p.d; p.d += p.v * dt;
+      if (before < p.t.len && p.d >= p.t.len) p.t.flash = 1;
+      if (p.d > p.t.len + 60) Object.assign(p, spawn(false));
+      drawPulse(p);
+    }
+    for (const t of traces) {
+      if (t.flash <= 0) continue;
+      const q = t.pts[t.pts.length - 1];
+      ctx.save(); ctx.shadowColor = "rgba(" + SIG + ", " + t.flash.toFixed(3) + ")"; ctx.shadowBlur = 16;
+      ctx.strokeStyle = "rgba(" + SIG + ", " + (t.flash * 0.9).toFixed(3) + ")"; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(q[0], q[1], 3.8, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      t.flash = Math.max(0, t.flash - dt * 1.8);
+    }
+  }
+  function loop(ts) { const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0; last = ts; paint(dt); raf = requestAnimationFrame(loop); }
+  function start() { if (reduce || raf || !visible) return; last = 0; raf = requestAnimationFrame(loop); }
+  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+
+  let rt = 0;
+  const rebuild = () => { clearTimeout(rt); rt = setTimeout(build, 120); };
+  build(); start();
+  if ("ResizeObserver" in window) new ResizeObserver(rebuild).observe(host); else window.addEventListener("resize", rebuild);
+  if ("IntersectionObserver" in window) new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible) start(); else stop(); }).observe(host);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(rebuild);
 })();
 </script>
 
