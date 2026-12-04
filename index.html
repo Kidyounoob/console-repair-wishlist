@@ -9,11 +9,11 @@
 <title>Console Repair Wishlist</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: the page is a circuit board. Animated chip + traces in the hero, then a bill of materials:
-   each item is a component card on green solder mask, with a part number, a price readout and status LEDs.
-   Deliberately single-theme (dark PCB), so every color is set explicitly below. */
+   each item is a component card on green solder mask, with a part number, a price readout, a full-color
+   illustration and a checkbox to mark it bought. Deliberately single-theme (dark PCB). */
 :root {
   color-scheme: dark;
   --bg: #06100c;          --bg-rgb: 6, 16, 12;
@@ -33,6 +33,7 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 body {
   background-color: var(--bg);
   background-image: radial-gradient(rgba(var(--silk-rgb), .05) 1px, transparent 1.3px);
@@ -102,6 +103,7 @@ h2 { font: 600 clamp(26px, 3.6vw, 36px)/1.05 var(--font-display); text-transform
   transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
 .card:hover { transform: translateY(-3px); border-color: rgba(var(--gold-rgb), .45);
   box-shadow: 0 16px 40px rgba(0,0,0,.45), 0 0 0 1px rgba(var(--gold-rgb), .12), 0 0 36px rgba(var(--gold-rgb), .08); }
+.card.is-bought { border-color: rgba(var(--green-rgb), .35); }
 .plate { position: relative; aspect-ratio: 4 / 3; max-width: 100%; display: grid; place-items: center; overflow: hidden; border-bottom: 1px solid var(--line);
   background:
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96' fill='none' stroke='%23e3b95d' stroke-opacity='.16' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'><path d='M0 24H28L40 36H58M96 24H76L68 16V9M0 72H16L28 60H52L64 72H96M44 0V12M44 96V86L52 78H60'/><circle cx='61' cy='36' r='3'/><circle cx='68' cy='6' r='3'/><circle cx='44' cy='15' r='3'/><circle cx='63' cy='78' r='3'/></svg>") 0 0 / 96px 96px,
@@ -119,20 +121,27 @@ h2 { font: 600 clamp(26px, 3.6vw, 36px)/1.05 var(--font-display); text-transform
     linear-gradient(var(--silk), var(--silk)) bottom right / 1px 12px no-repeat; }
 .plate::after { /* cursor spotlight */
   content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
-  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 40%), rgba(var(--gold-rgb), .22), transparent 65%); }
+  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 40%), rgba(var(--gold-rgb), .2), transparent 65%); }
 .card:hover .plate::after { opacity: 1; }
-.plate svg { position: relative; z-index: 1; width: 40%; height: auto; fill: none; stroke: var(--silk); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .92;
-  transition: transform .35s ease, stroke .25s, filter .25s; }
-.card:hover .plate svg { stroke: var(--gold); transform: scale(1.06); filter: drop-shadow(0 0 6px rgba(var(--gold-rgb), .55)); }
+.plate .art { position: relative; z-index: 1; width: 62%; height: auto; overflow: visible;
+  filter: drop-shadow(0 7px 8px rgba(0,0,0,.5)); transition: transform .35s ease, filter .25s, opacity .25s; }
+.card:hover .plate .art { transform: scale(1.07) rotate(-1.5deg);
+  filter: drop-shadow(0 10px 12px rgba(0,0,0,.55)) drop-shadow(0 0 14px rgba(var(--gold-rgb), .3)); }
+.card.is-bought .plate .art { opacity: .38; filter: grayscale(.7) drop-shadow(0 7px 8px rgba(0,0,0,.5)); }
 .ref { position: absolute; z-index: 2; top: 17px; left: 19px; font: 500 11px/1 var(--font-mono); letter-spacing: .1em; color: rgba(var(--silk-rgb), .72); }
 .price { position: absolute; z-index: 2; top: 13px; right: 13px; font: 600 13.5px/1 var(--font-mono); color: var(--gold); font-variant-numeric: tabular-nums;
   background: rgba(var(--bg-rgb), .86); border: 1px solid rgba(var(--gold-rgb), .4); padding: 6px 9px; border-radius: 6px; text-shadow: 0 0 10px rgba(var(--gold-rgb), .55); }
 .pick { position: absolute; z-index: 2; left: 18px; bottom: 15px; display: inline-flex; align-items: center; gap: 7px;
   font: 500 10px/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--amber); }
-.stamp { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: rgba(var(--bg-rgb), .66); }
-.stamp span { display: inline-flex; align-items: center; gap: 9px; font: 600 12px/1 var(--font-mono); letter-spacing: .16em; color: var(--green);
-  border: 1px solid rgba(var(--green-rgb), .55); background: rgba(var(--bg-rgb), .85); padding: 9px 14px; border-radius: 6px; text-shadow: 0 0 10px rgba(var(--green-rgb), .5); }
-.card.is-bought .plate svg { opacity: .35; }
+
+/* Bought: big check over the picture */
+.stamp { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(var(--bg-rgb), .45); }
+.stamp .ok { width: 50px; height: 50px; border-radius: 50%; background: var(--green); display: grid; place-items: center;
+  box-shadow: 0 0 0 7px rgba(var(--green-rgb), .16), 0 0 28px rgba(var(--green-rgb), .65); animation: okpop .35s cubic-bezier(.2,.9,.3,1.4); }
+.stamp .ok svg { width: 28px; height: 28px; fill: none; stroke: var(--bg); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.stamp b { font: 600 11px/1 var(--font-mono); letter-spacing: .2em; color: var(--green); text-shadow: 0 0 10px rgba(var(--green-rgb), .5); }
+@keyframes okpop { from { transform: scale(.5); opacity: 0; } to { transform: none; opacity: 1; } }
+
 .body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
 .meta-pick { display: none; align-items: center; gap: 7px; font: 500 10px/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--amber); }
 .name { font-weight: 600; font-size: 15.5px; line-height: 1.3; }
@@ -144,13 +153,24 @@ h2 { font: 600 clamp(26px, 3.6vw, 36px)/1.05 var(--font-display); text-transform
 .buy:hover { border-color: rgba(var(--gold-rgb), .6); color: var(--gold); }
 .buy.primary { background: var(--gold); color: var(--bg); border-color: var(--gold); }
 .buy.primary:hover { background: var(--gold-hi); color: var(--bg); box-shadow: 0 0 18px rgba(var(--gold-rgb), .35); }
-.bought-btn { font: 500 12.5px/1 var(--font-mono); display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; padding: 10px 12px;
-  border-radius: 6px; cursor: pointer; border: 1px dashed var(--line); background: transparent; color: var(--muted); transition: color .15s, border-color .15s; }
-.bought-btn:hover { color: var(--green); border-color: rgba(var(--green-rgb), .6); border-style: solid; }
-.bought-btn:hover .led { background: var(--green); box-shadow: 0 0 8px rgba(var(--green-rgb), .9); }
-.bought-note { font: 500 12.5px/1.3 var(--font-mono); color: var(--green); margin-top: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.bought-note span { display: inline-flex; align-items: center; gap: 8px; }
-.undo { font: inherit; color: var(--muted); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 0; }
+
+/* Checkbox button */
+.check-btn { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 8px; padding: 9px 12px; border-radius: 8px; cursor: pointer; text-align: left;
+  border: 1px solid var(--line); background: rgba(var(--silk-rgb), .02); color: var(--silk); font: 500 13px/1.2 var(--font-mono);
+  transition: border-color .15s, background .15s, color .15s; }
+.check-btn .box { width: 20px; height: 20px; border-radius: 5px; border: 1.5px solid rgba(var(--silk-rgb), .4); display: grid; place-items: center; flex: none;
+  transition: background .15s, border-color .15s, box-shadow .15s; }
+.check-btn .box svg { width: 14px; height: 14px; fill: none; stroke: var(--bg); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round;
+  opacity: 0; transform: scale(.5); transition: opacity .15s, transform .2s cubic-bezier(.2,.9,.3,1.4); }
+.check-btn:hover:not(:disabled) { border-color: rgba(var(--green-rgb), .6); background: rgba(var(--green-rgb), .05); }
+.check-btn:hover:not(:disabled) .box { border-color: var(--green); }
+.check-btn:hover:not(:disabled):not(.on) .box svg { opacity: .35; transform: scale(.85); stroke: var(--green); }
+.check-btn.on { border-color: rgba(var(--green-rgb), .55); background: rgba(var(--green-rgb), .1); color: var(--green); }
+.check-btn.on .box { background: var(--green); border-color: var(--green); box-shadow: 0 0 10px rgba(var(--green-rgb), .6); }
+.check-btn.on .box svg { opacity: 1; transform: none; stroke: var(--bg); }
+.check-btn .sub { margin-left: auto; color: var(--muted); font-size: 11.5px; text-decoration: underline; }
+.check-btn:disabled { cursor: default; }
+.bought-note { font: 500 12.5px/1.3 var(--font-mono); color: var(--green); margin-top: 6px; display: flex; align-items: center; gap: 8px; }
 
 /* Thank-you */
 .thanks { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(2, 6, 4, .72); backdrop-filter: blur(6px);
@@ -187,13 +207,17 @@ footer a { color: var(--gold); }
 @media (max-width: 560px) {
   .grid { grid-template-columns: 1fr; gap: 12px; }
   .card { flex-direction: row; }
-  .plate { width: 112px; flex: none; aspect-ratio: auto; border-bottom: 0; border-right: 1px solid var(--line); }
+  .plate { width: 116px; flex: none; aspect-ratio: auto; border-bottom: 0; border-right: 1px solid var(--line); }
   .plate::before { inset: 6px; }
-  .plate svg { width: 50px; }
+  .plate .art { width: 70px; }
   .ref { top: 11px; left: 11px; font-size: 9.5px; }
   .price { top: auto; bottom: 10px; right: 50%; transform: translateX(50%); font-size: 12px; padding: 5px 7px; }
   .pick { left: auto; right: 11px; bottom: auto; top: 11px; }
   .pick .t { display: none; }
+  .stamp { gap: 6px; }
+  .stamp .ok { width: 36px; height: 36px; box-shadow: 0 0 0 5px rgba(var(--green-rgb), .16), 0 0 20px rgba(var(--green-rgb), .6); }
+  .stamp .ok svg { width: 20px; height: 20px; }
+  .stamp b { font-size: 9px; }
   .meta-pick { display: inline-flex; }
   .body { padding: 13px 14px 14px; }
   .fact { padding: 12px; }
@@ -205,6 +229,21 @@ footer a { color: var(--gold); }
   .spark { display: none; }
 }
 </style>
+
+<svg class="defs" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3f6f8"/><stop offset=".5" stop-color="#bcc6cd"/><stop offset="1" stop-color="#7d8992"/></linearGradient>
+    <linearGradient id="gsh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d8992"/><stop offset=".35" stop-color="#f3f6f8"/><stop offset=".7" stop-color="#b3bec5"/><stop offset="1" stop-color="#6f7b84"/></linearGradient>
+    <linearGradient id="gc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3ae72"/><stop offset=".5" stop-color="#d4874a"/><stop offset="1" stop-color="#9c5524"/></linearGradient>
+    <linearGradient id="gg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8862a"/><stop offset=".4" stop-color="#f6d88f"/><stop offset="1" stop-color="#c49233"/></linearGradient>
+    <linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f5962"/><stop offset="1" stop-color="#262c31"/></linearGradient>
+    <linearGradient id="gdh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#262c31"/><stop offset=".4" stop-color="#4f5962"/><stop offset="1" stop-color="#22282c"/></linearGradient>
+    <linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cb6f4"/><stop offset=".5" stop-color="#3d8be0"/><stop offset="1" stop-color="#2a5f9e"/></linearGradient>
+    <linearGradient id="gt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a0f5e"/><stop offset=".35" stop-color="#a3156b"/><stop offset=".68" stop-color="#f26a1b"/><stop offset="1" stop-color="#ffe14d"/></linearGradient>
+    <radialGradient id="gh" cx=".5" cy=".5" r=".62"><stop offset="0" stop-color="#ffd27a"/><stop offset=".45" stop-color="#ff7a2e"/><stop offset="1" stop-color="#7a1f10"/></radialGradient>
+    <linearGradient id="gu" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b69cff" stop-opacity=".9"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></linearGradient>
+  </defs>
+</svg>
 
 <header class="hero">
   <canvas id="pcb" aria-hidden="true"></canvas>
@@ -226,6 +265,7 @@ footer a { color: var(--gold); }
       <button class="chip" type="button" data-f="u10" aria-pressed="false"><i class="led"></i>Under $10</button>
       <button class="chip" type="button" data-f="u50" aria-pressed="false"><i class="led"></i>$10–50</button>
       <button class="chip" type="button" data-f="o50" aria-pressed="false"><i class="led"></i>$50+</button>
+      <button class="chip" type="button" data-f="need" aria-pressed="false" hidden><i class="led"></i>Still needed</button>
     </div>
     <div id="status">Bought something? Let me know so nobody doubles up.</div>
   </div>
@@ -233,7 +273,7 @@ footer a { color: var(--gold); }
   <main id="sections" style="display:flex;flex-direction:column;gap:64px"></main>
 
   <footer>
-    <div class="silk">Console-repair-wishlist · Rev C · 2026</div>
+    <div class="silk">Console-repair-wishlist · Rev D · 2026</div>
     <div class="notes">
       <span>Prices are rough guides and change often. Check the shop for the current price.</span>
       <span>AliExpress shipping can take 1–3 weeks.</span>
@@ -245,7 +285,7 @@ footer a { color: var(--gold); }
 <div class="thanks" id="thanks" hidden role="dialog" aria-modal="true" aria-labelledby="thanks-title">
   <div class="thanks-card">
     <div class="burst" id="burst"></div>
-    <div class="tag">Marked as bought</div>
+    <div class="tag" id="thanks-tag">Marked as bought</div>
     <h3 id="thanks-title">Thank you!</h3>
     <p id="thanks-msg">This means a lot. It's marked as bought so nobody else gets it.</p>
     <button type="button" id="thanks-close">You're welcome</button>
@@ -253,57 +293,460 @@ footer a { color: var(--gold); }
 </div>
 
 <script>
+/* ---------- Illustrations (100x100, lit from the top left) ---------- */
+function syringe(band) {
+  return `<g transform="translate(50 50) rotate(28) scale(.9) translate(-50 -50)">
+  <rect x="38" y="5" width="24" height="5" rx="2" fill="#eef2f4"/>
+  <rect x="47.5" y="10" width="5" height="17" fill="#d5dce0"/>
+  <rect x="33" y="26" width="34" height="5" rx="2.5" fill="#eef2f4"/>
+  <rect x="40" y="30" width="20" height="46" rx="3" fill="#e9eef1" fill-opacity=".25" stroke="#eef2f4" stroke-opacity=".6"/>
+  <rect x="42" y="34" width="16" height="4" fill="#2f363c"/>
+  <rect x="42" y="38" width="16" height="36" rx="2" fill="#e8a12f"/>
+  <rect x="44" y="40" width="3" height="32" rx="1.5" fill="#ffd27a" opacity=".7"/>
+  <rect x="40" y="48" width="20" height="14" fill="#eef2f4"/>
+  <rect x="40" y="48" width="20" height="4" fill="${band}"/>
+  <rect x="43" y="55" width="14" height="1.6" rx=".8" fill="#9aa6ae"/>
+  <rect x="43" y="58.5" width="9" height="1.6" rx=".8" fill="#9aa6ae"/>
+  <path d="M42 76 H58 L54 82 H46 Z" fill="#cfd7dc"/>
+  <rect x="46.5" y="82" width="7" height="5" rx="1" fill="#f28c28"/>
+  <rect x="49.2" y="87" width="1.6" height="8" fill="#c9d1d6"/>
+  <circle cx="50" cy="96.5" r="1.9" fill="#e8a12f"/></g>`;
+}
+function book(cover, comp) {
+  let s = `<rect x="10" y="16" width="80" height="68" rx="4" fill="${cover}"/>
+  <rect x="14" y="20" width="35" height="60" rx="1.5" fill="#eef2f4"/>
+  <rect x="51" y="20" width="35" height="60" rx="1.5" fill="#e3e9ec"/>
+  <rect x="48" y="18" width="4" height="64" fill="#000" opacity=".25"/>`;
+  for (const px of [17, 54]) for (let r = 0; r < 5; r++) {
+    const y = 25 + r * 11;
+    s += `<rect x="${px}" y="${y}" width="29" height="6" fill="#f2e6c9"/>`;
+    for (let k = 0; k < 7; k++) s += `<rect x="${(px + 2 + k * 3.9).toFixed(1)}" y="${y + 1.6}" width="2.2" height="2.8" rx=".4" fill="${comp}"/>`;
+    s += `<rect x="${px}" y="${y + 7}" width="12" height="1.2" fill="#9aa6ae"/>`;
+  }
+  return s;
+}
+const MONO = 'font-family="JetBrains Mono, monospace" font-weight="700"';
 const I = {
-  iron: '<g transform="rotate(45 32 32)"><rect x="27" y="24" width="10" height="24" rx="4"/><path d="M29 24v-8h6v8M32 16V8M32 48v10"/></g>',
-  syringe: '<g transform="rotate(45 32 32)"><rect x="26" y="18" width="12" height="26" rx="2"/><path d="M32 44v9M22 18h20M32 18v-8M28 10h8M26 28h5M26 34h5"/></g>',
-  reel: '<circle cx="28" cy="32" r="16"/><circle cx="28" cy="32" r="6"/><path d="M44 32h10v10"/>',
-  tweezers: '<path d="M30 8l-6 44 4 4M34 8l6 44-4 4M30 8h4"/>',
-  bits: '<rect x="12" y="16" width="40" height="32" rx="4"/><path d="M20 22v20M26 22v20M32 22v20M38 22v20M44 22v20"/>',
-  driver: '<g transform="rotate(45 32 32)"><rect x="26" y="6" width="12" height="26" rx="5"/><path d="M30 12v14M34 12v14M32 32v22M30 54h4"/></g>',
-  meter: '<rect x="18" y="8" width="28" height="48" rx="5"/><rect x="23" y="13" width="18" height="11" rx="1.5"/><circle cx="32" cy="36" r="6"/><path d="M32 36l3-3"/><circle cx="25" cy="49" r="1.6"/><circle cx="32" cy="49" r="1.6"/><circle cx="39" cy="49" r="1.6"/>',
-  spudger: '<path d="M14 50l30-30M19 55l30-30M44 20l6-10 4 4-10 6M14 50l5 5"/>',
-  mat: '<path d="M16 18h40l-8 28H8z"/><path d="M13 32h38M24 18l-8 28M36 18l-8 28"/>',
-  sucker: '<rect x="26" y="20" width="12" height="32" rx="3"/><path d="M32 20V8M28 8h8M32 52v6M26 30h12"/>',
-  stand: '<circle cx="32" cy="24" r="12"/><circle cx="32" cy="24" r="3"/><path d="M20 54h24M32 36v18M44 24h8l2 6"/>',
-  glove: '<path d="M22 56V32c0-3 4-3 4 0V16c0-3 4-3 4 0v12V12c0-3 4-3 4 0v16V16c0-3 4-3 4 0v18l4-6c2-3 6-1 4 2l-6 12c-2 4-4 6-4 10v4z"/>',
-  bottle: '<path d="M26 8h12v8l4 6v32a2 2 0 0 1-2 2H24a2 2 0 0 1-2-2V22l4-6z"/><path d="M22 32h20v12H22"/>',
-  tube: '<path d="M20 12h24l-4 38H24z"/><path d="M28 50v6h8v-6M20 22h24M26 32h12"/>',
-  dispenser: '<path d="M20 30h24v24a2 2 0 0 1-2 2H22a2 2 0 0 1-2-2z"/><path d="M24 30l4-8h8l4 8M30 22v-8h4v8M26 14h12"/>',
-  blower: '<rect x="8" y="22" width="32" height="20" rx="6"/><path d="M40 28h12v8H40M18 42l-2 14h10l2-14M56 26c2 2 2 10 0 12"/>',
-  brush: '<path d="M32 6v28"/><rect x="24" y="34" width="16" height="7" rx="1"/><path d="M25 41v15M29 41v15M33 41v15M37 41v15M39 41v15"/>',
-  wide: '<path d="M32 6v24"/><rect x="18" y="30" width="28" height="9" rx="2"/><path d="M20 39v17M25 39v17M30 39v17M35 39v17M40 39v17M44 39v17"/>',
-  cloth: '<path d="M10 22c8-6 14 6 22 0s14 6 22 0v22c-8 6-14-6-22 0s-14-6-22 0z"/><path d="M10 33c8-6 14 6 22 0s14 6 22 0"/>',
-  buds: '<path d="M19 45l26-26"/><ellipse cx="16" cy="48" rx="4" ry="7" transform="rotate(45 16 48)"/><ellipse cx="48" cy="16" rx="4" ry="7" transform="rotate(45 48 16)"/>',
-  sponge: '<rect x="12" y="22" width="40" height="22" rx="4"/><circle cx="22" cy="30" r="1.5"/><circle cx="32" cy="36" r="1.5"/><circle cx="42" cy="29" r="1.5"/><circle cx="27" cy="39" r="1"/><circle cx="44" cy="38" r="1"/>',
-  hotair: '<rect x="6" y="30" width="32" height="24" rx="3"/><rect x="11" y="35" width="14" height="7" rx="1"/><circle cx="31" cy="46" r="3"/><path d="M38 40c8 0 8-14 14-14"/><rect x="46" y="8" width="10" height="20" rx="4"/><path d="M51 8V3"/>',
-  scope: '<path d="M16 56h32M22 56v-5h20v5M32 51V42M22 42h18"/><rect x="27" y="8" width="10" height="24" rx="2" transform="rotate(-20 32 20)"/><path d="M46 44a14 14 0 0 0-8-20"/>',
-  tape: '<circle cx="28" cy="32" r="16"/><circle cx="28" cy="32" r="7"/><path d="M44 32h14l-2 6H42"/>',
-  psu: '<rect x="8" y="16" width="48" height="32" rx="3"/><rect x="13" y="21" width="18" height="10" rx="1"/><circle cx="43" cy="26" r="4"/><circle cx="18" cy="40" r="2"/><circle cx="27" cy="40" r="2"/><path d="M38 40h12"/>',
-  usbc: '<rect x="12" y="18" width="30" height="28" rx="4"/><rect x="17" y="23" width="20" height="10" rx="1"/><rect x="42" y="28" width="12" height="8" rx="4"/><path d="M20 40h14"/>',
-  amp: '<rect x="20" y="20" width="24" height="24" rx="4"/><path d="M6 32h14M44 32h14M26 29h12M26 35h8"/>',
-  preheat: '<rect x="8" y="36" width="48" height="16" rx="3"/><rect x="14" y="28" width="36" height="8" rx="1"/><path d="M22 22c-2-3 2-5 0-8M32 22c-2-3 2-5 0-8M42 22c-2-3 2-5 0-8"/>',
-  holder: '<path d="M8 50h48M14 50V30h6v20M44 50V30h6v20"/><rect x="18" y="24" width="28" height="10" rx="1"/><path d="M24 29h4M36 29h4"/>',
-  thermal: '<rect x="12" y="8" width="30" height="40" rx="4"/><rect x="17" y="13" width="20" height="18" rx="1"/><circle cx="27" cy="40" r="3"/><path d="M22 48v8h10v-8M42 18h6a4 4 0 0 1 4 4v6H42"/><path d="M22 26c3-6 7-6 10 0"/>',
-  wire: '<circle cx="24" cy="32" r="14"/><circle cx="24" cy="32" r="4"/><path d="M38 32c6 0 6 10 12 10s4-8 8-8"/>',
-  pen: '<g transform="rotate(45 32 32)"><rect x="27" y="8" width="10" height="34" rx="4"/><path d="M29 42l3 12 3-12M30 16h4"/></g>',
-  uv: '<rect x="8" y="26" width="26" height="12" rx="3"/><path d="M34 24l10-6v28l-10-6zM50 22l6-4M50 32h8M50 42l6 4"/>',
-  stick: '<rect x="14" y="32" width="36" height="20" rx="3"/><path d="M32 32v-8"/><ellipse cx="32" cy="18" rx="10" ry="4"/><path d="M22 18v2c0 2 4 4 10 4s10-2 10-4v-2"/>',
-  tip: '<path d="M28 6h8v28l6 10v12H22V44l6-10z"/><path d="M24 50h16"/>',
-  pads: '<rect x="12" y="28" width="30" height="22" rx="2"/><rect x="22" y="16" width="30" height="22" rx="2"/>',
-  jar: '<rect x="16" y="22" width="32" height="30" rx="4"/><rect x="14" y="14" width="36" height="8" rx="2"/><path d="M22 36h20"/>',
-  rails: '<path d="M24 8h10v48H24zM24 16h-5M24 48h-5M34 20h4v24h-4"/>',
-  switch: '<rect x="18" y="18" width="28" height="28" rx="3"/><circle cx="32" cy="32" r="7"/><path d="M12 24h6M12 40h6M46 24h6M46 40h6"/>',
-  resbook: '<rect x="14" y="10" width="36" height="44" rx="3"/><path d="M20 32h6l2-4 4 8 4-8 2 4h6"/>',
-  capbook: '<rect x="14" y="10" width="36" height="44" rx="3"/><path d="M20 32h9M35 32h9M29 24v16M35 24v16"/>',
+  iron: `<g transform="rotate(-35 50 50)">
+  <circle cx="9" cy="50" r="5.5" fill="#ff7a2e" opacity=".3"/>
+  <path d="M6 50 L20 46.8 V53.2 Z" fill="#8e9aa2"/><path d="M6 50 L20 46.8 V49.2 Z" fill="#d5dce0"/>
+  <rect x="20" y="46.5" width="23" height="7" rx="1.5" fill="url(#gs)"/>
+  <rect x="43" y="44" width="6" height="12" rx="1.5" fill="#9aa6ae"/>
+  <rect x="48" y="42" width="31" height="16" rx="6" fill="url(#gb)"/>
+  <rect x="54" y="44" width="1.6" height="12" rx=".8" fill="#24548c"/><rect x="58.5" y="44" width="1.6" height="12" rx=".8" fill="#24548c"/>
+  <rect x="63" y="44" width="1.6" height="12" rx=".8" fill="#24548c"/><rect x="67.5" y="44" width="1.6" height="12" rx=".8" fill="#24548c"/>
+  <rect x="78" y="44.5" width="11" height="11" rx="3" fill="url(#gd)"/>
+  <rect x="88" y="47" width="5" height="6" rx="1.5" fill="#20262a"/>
+  <path d="M93 50c4 0 6 2 7 6" stroke="#20262a" stroke-width="3" stroke-linecap="round" fill="none"/></g>`,
+
+  flux: syringe("#e0533d"),
+  flux2: syringe("#3d8be0"),
+
+  reel: `<path d="M62 52 L93 58 L91.5 65 L60.5 59 Z" fill="url(#gc)"/>
+  <path d="M74 55.2 l-1.4 6.7 M78 56 l-1.4 6.7 M82 56.7 l-1.4 6.7 M86 57.5 l-1.4 6.7 M90 58.2 l-1.4 6.7" stroke="#9c5524" stroke-width="1"/>
+  <circle cx="42" cy="48" r="29" fill="url(#gb)"/>
+  <circle cx="42" cy="48" r="22" fill="#2a5f9e"/>
+  <circle cx="42" cy="48" r="19" fill="url(#gc)"/>
+  <circle cx="42" cy="48" r="16" fill="none" stroke="#9c5524" stroke-width="1.2" stroke-dasharray="2 1.6"/>
+  <circle cx="42" cy="48" r="12.5" fill="none" stroke="#9c5524" stroke-width="1.2" stroke-dasharray="2 1.6"/>
+  <circle cx="42" cy="48" r="9" fill="#3d8be0"/>
+  <circle cx="42" cy="48" r="3" fill="#1a1f23"/>
+  <path d="M20 32 A27 27 0 0 1 40 20" stroke="#fff" stroke-opacity=".35" stroke-width="2.5" stroke-linecap="round" fill="none"/>`,
+
+  tweezers: `<g transform="rotate(20 50 50)">
+  <polygon points="46,10 50,10 45.5,52 49.7,93 48.6,93 40,52" fill="url(#gsh)"/>
+  <polygon points="54,10 50,10 54.5,52 50.3,93 51.4,93 60,52" fill="url(#gsh)"/>
+  <polygon points="44,24 48.5,24 45.9,48 40.6,48" fill="#3d8be0"/>
+  <polygon points="51.5,24 56,24 59.4,48 54.1,48" fill="#3d8be0"/>
+  <path d="M43.1 30 L47.9 30 M42.3 36 L47.2 36 M41.4 42 L46.6 42 M52.1 30 L56.9 30 M52.8 36 L57.7 36 M53.4 42 L58.6 42" stroke="#7cb6f4" stroke-width="1"/>
+  <rect x="44.5" y="6" width="11" height="7" rx="2.5" fill="#a9b4bb"/></g>`,
+
+  bits: (() => {
+    let s = `<rect x="12" y="12" width="76" height="27" rx="4" fill="url(#gd)"/>
+    <rect x="16" y="16" width="68" height="19" rx="2" fill="#1d2226"/>
+    <rect x="22" y="21" width="44" height="9" rx="4.5" fill="#f28c28"/>`;
+    for (let i = 0; i < 7; i++) s += `<rect x="${27 + i * 5}" y="21" width="1.4" height="9" fill="#c9681a"/>`;
+    s += `<rect x="66" y="24" width="12" height="3" fill="url(#gs)"/>
+    <rect x="12" y="39" width="76" height="3" fill="#14181b"/>
+    <rect x="12" y="42" width="76" height="46" rx="4" fill="url(#gd)"/>
+    <rect x="16" y="46" width="68" height="38" rx="2" fill="#1d2226"/>`;
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 8; i++) {
+      const x = (21 + i * 7.6).toFixed(1), y = 50 + r * 11.5;
+      s += `<rect x="${x}" y="${y}" width="4.4" height="8.5" rx="1" fill="url(#gsh)"/><rect x="${(+x + 1).toFixed(1)}" y="${y - 1.2}" width="2.4" height="2" rx=".6" fill="#8e9aa2"/>`;
+    }
+    return s;
+  })(),
+
+  driver: `<g transform="translate(50 50) rotate(35) scale(.92) translate(-50 -50)">
+  <rect x="40" y="5" width="20" height="7" rx="3.5" fill="#46515a"/>
+  <rect x="38" y="9" width="24" height="40" rx="6" fill="url(#gdh)"/>
+  ${[14, 18, 22, 26, 30, 34, 38, 42].map(y => `<rect x="38" y="${y}" width="24" height="1.3" fill="#14181b" opacity=".55"/>`).join("")}
+  <rect x="41" y="11" width="3" height="35" rx="1.5" fill="#fff" opacity=".12"/>
+  <rect x="38" y="45" width="24" height="4.5" fill="#f28c28"/>
+  <rect x="42" y="49" width="16" height="9" rx="2" fill="url(#gsh)"/>
+  <rect x="47.5" y="58" width="5" height="30" fill="url(#gsh)"/>
+  <path d="M47.5 88 H52.5 L51 95 H49 Z" fill="#75828b"/></g>`,
+
+  meter: (() => {
+    let ticks = "";
+    for (let i = 0; i < 10; i++) {
+      const a = (-135 + i * 30) * Math.PI / 180;
+      ticks += `<line x1="${(50 + Math.sin(a) * 15.5).toFixed(1)}" y1="${(58 - Math.cos(a) * 15.5).toFixed(1)}" x2="${(50 + Math.sin(a) * 18).toFixed(1)}" y2="${(58 - Math.cos(a) * 18).toFixed(1)}" stroke="#8e9aa2" stroke-width="1.2" stroke-linecap="round"/>`;
+    }
+    return `<path d="M38 80 C38 94 22 92 15 99" stroke="#20262a" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <path d="M62 80 C62 94 78 92 85 99" stroke="#e0533d" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <rect x="23" y="6" width="54" height="86" rx="10" fill="#f5c542"/>
+    <rect x="25" y="8" width="50" height="4" rx="2" fill="#fff" opacity=".3"/>
+    <rect x="28.5" y="12" width="43" height="76" rx="6" fill="url(#gd)"/>
+    <rect x="32.5" y="16" width="35" height="17" rx="2" fill="#a8c4a0"/>
+    <text x="50" y="29" text-anchor="middle" ${MONO} font-size="10.5" fill="#1d2a22">12.6</text>
+    <rect x="33" y="37" width="9" height="4" rx="1.5" fill="#46515a"/><rect x="45.5" y="37" width="9" height="4" rx="1.5" fill="#46515a"/><rect x="58" y="37" width="9" height="4" rx="1.5" fill="#f5c542" opacity=".85"/>
+    ${ticks}
+    <circle cx="50" cy="58" r="13" fill="#1d2226"/>
+    <circle cx="50" cy="58" r="9.5" fill="#46515a"/>
+    <rect x="48.6" y="47" width="2.8" height="9" rx="1.4" fill="#f5c542" transform="rotate(35 50 58)"/>
+    <circle cx="38" cy="80" r="3.4" fill="#1a1f23" stroke="#8e9aa2" stroke-width="1.2"/>
+    <circle cx="50" cy="80" r="3.4" fill="#1a1f23" stroke="#8e9aa2" stroke-width="1.2"/>
+    <circle cx="62" cy="80" r="3.4" fill="#1a1f23" stroke="#e0533d" stroke-width="1.2"/>`;
+  })(),
+
+  spudger: `<g transform="rotate(-32 50 50)">
+  <path d="M12 46 H80 L89 50 L80 54 H12 L7 50 Z" fill="url(#gd)"/>
+  <path d="M12 47.3 H80" stroke="#5a6570" stroke-width="1.2"/></g>
+  <g transform="rotate(26 50 56)">
+  <rect x="14" y="53.5" width="64" height="5" rx="2.5" fill="url(#gs)"/>
+  <path d="M78 53.5 L91 56 L78 58.5 Z" fill="#b3bec5"/>
+  <rect x="14" y="52.5" width="20" height="7" rx="3.5" fill="#e0533d"/></g>
+  <path d="M58 66 Q76 58 88 67 Q85 82 72 90 Q61 80 58 66 Z" fill="#3d8be0"/>
+  <path d="M63 68 Q74 63 82 68" stroke="#7cb6f4" stroke-width="1.6" fill="none" stroke-linecap="round"/>`,
+
+  mat: `<path d="M8 74 H78 V79 H8 Z" fill="#24578f"/>
+  <path d="M78 74 L88 34 V39 L78 79 Z" fill="#1e4a7a"/>
+  <path d="M18 34 H88 L78 74 H8 Z" fill="#3474b8"/>
+  <path d="M15.5 44 H85.5 M13 54 H83 M10.5 64 H80.5 M32 34 L22 74 M46 34 L36 74 M60 34 L50 74 M74 34 L64 74" stroke="#7fb3ea" stroke-opacity=".45" stroke-width=".9"/>
+  <path d="M18 34 H88" stroke="#7fb3ea" stroke-opacity=".75" stroke-width="1.2"/>
+  <circle cx="81" cy="40" r="3.2" fill="url(#gs)"/>
+  <path d="M81 40 C 93 42, 95 54, 88 60 S 84 72, 92 80" stroke="#2fbf71" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M90 79 L96 90 L93 91.5 L88 81 Z" fill="url(#gs)"/>`,
+
+  sucker: `<g transform="translate(50 50) rotate(-35) scale(.95) translate(-50 -50)">
+  <path d="M5 50 L16 46.5 V53.5 Z" fill="#eef2f4"/>
+  <rect x="16" y="45" width="8" height="10" rx="1.5" fill="#2f363c"/>
+  <rect x="24" y="43" width="50" height="14" rx="3" fill="url(#gb)"/>
+  <rect x="26" y="44.5" width="46" height="2.5" rx="1.2" fill="#fff" opacity=".25"/>
+  <rect x="38" y="39.5" width="9" height="4.5" rx="1.5" fill="#e0533d"/>
+  <rect x="74" y="44.5" width="6" height="11" rx="1.5" fill="#2f363c"/>
+  <rect x="80" y="48.5" width="10" height="3" fill="url(#gs)"/>
+  <rect x="90" y="44.5" width="7" height="11" rx="2.5" fill="url(#gd)"/></g>`,
+
+  stand: `<rect x="22" y="80" width="56" height="9" rx="3" fill="url(#gd)"/>
+  <rect x="25" y="78" width="50" height="4" rx="2" fill="#4f5962"/>
+  <rect x="47" y="38" width="6" height="42" fill="url(#gsh)"/>
+  <path d="M68 42 C 80 46, 84 58, 80 70" stroke="#c9d1d6" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <circle cx="50" cy="36" r="23" fill="url(#gd)"/>
+  <circle cx="50" cy="36" r="19" fill="url(#gs)"/>
+  <circle cx="50" cy="36" r="15.5" fill="none" stroke="#8e9aa2" stroke-width=".9"/>
+  <circle cx="50" cy="36" r="12" fill="none" stroke="#8e9aa2" stroke-width=".9"/>
+  <circle cx="50" cy="36" r="8" fill="#e0533d"/>
+  <circle cx="50" cy="36" r="2.6" fill="#1a1f23"/>`,
+
+  glove: `<path d="M32 92 V66 C26 60 20 52 17 45 C15 40 20 36.5 24 41 C27 45 30 50 33 53 V24 A4 4 0 0 1 41 24 V44 H42 V18 A4 4 0 0 1 50 18 V44 H51 V22 A4 4 0 0 1 59 22 V46 H60 V31 A3.5 3.5 0 0 1 67 31 V66 C67 72 65 78 64 82 V92 Z" fill="#5b7ff0"/>
+  <rect x="30.5" y="82" width="35" height="11" rx="2.5" fill="#4a68d6"/>
+  <rect x="30.5" y="82" width="35" height="2.5" rx="1.2" fill="#8aa4ff" opacity=".6"/>
+  <path d="M35.5 26 V40 M44.5 21 V40 M53.5 25 V41 M62.5 34 V43" stroke="#a3b8ff" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M38 60 C44 64 54 64 60 58" stroke="#3e5cc7" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".7"/>`,
+
+  bottle: `<rect x="42" y="7" width="16" height="11" rx="2" fill="url(#gb)"/>
+  <path d="M45 9 V16 M48.5 9 V16 M52 9 V16 M55 9 V16" stroke="#2a5f9e" stroke-width="1"/>
+  <rect x="44" y="18" width="12" height="6" fill="#dfe6ea"/>
+  <path d="M44 24 Q31 28 31 39 V86 Q31 93 38 93 H62 Q69 93 69 86 V39 Q69 28 56 24 Z" fill="#eef2f4"/>
+  <path d="M58 25 Q69 28 69 39 V86 Q69 93 62 93 H58 Z" fill="#c9d1d6" opacity=".7"/>
+  <rect x="31" y="46" width="38" height="30" fill="#3d8be0"/>
+  <rect x="31" y="46" width="38" height="4" fill="#2a5f9e"/>
+  <text x="50" y="64" text-anchor="middle" font-family="Chakra Petch, sans-serif" font-size="12" font-weight="700" fill="#fff">IPA</text>
+  <text x="50" y="72" text-anchor="middle" ${MONO} font-size="6.5" fill="#cfe4ff">99.9%</text>
+  <rect x="35" y="30" width="4" height="56" rx="2" fill="#fff" opacity=".5"/>`,
+
+  tube: `<g transform="translate(50 50) rotate(-22) translate(-50 -50)">
+  <rect x="33" y="8" width="34" height="7" rx="1" fill="#c9d1d6"/>
+  <path d="M36 9 V14 M40 9 V14 M44 9 V14 M48 9 V14 M52 9 V14 M56 9 V14 M60 9 V14 M64 9 V14" stroke="#9aa6ae" stroke-width=".9"/>
+  <path d="M34 15 H66 L60 72 H40 Z" fill="#eef2f4"/>
+  <path d="M58 15 H66 L60 72 H55 Z" fill="#c9d1d6" opacity=".7"/>
+  <path d="M36.2 34 H63.8 L61.7 54 H38.3 Z" fill="#2a64a8"/>
+  <path d="M38 47 Q50 38 62 42" stroke="#7cb6f4" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  <path d="M40 72 H60 L56 80 H44 Z" fill="#c9d1d6"/>
+  <rect x="47" y="80" width="6" height="6" rx="1" fill="#a9b4bb"/>
+  <path d="M44.5 89 Q50 85 55.5 89 Q53 95 50 95 Q47 95 44.5 89 Z" fill="#9aa6ae"/></g>`,
+
+  dispenser: `<rect x="30" y="46" width="40" height="45" rx="7" fill="#dfe6ea" fill-opacity=".22" stroke="#eef2f4" stroke-opacity=".6" stroke-width="1.2"/>
+  <rect x="33" y="60" width="34" height="28" rx="5" fill="#6fe3ff" opacity=".35"/>
+  <rect x="34" y="50" width="3.5" height="36" rx="1.7" fill="#fff" opacity=".45"/>
+  <rect x="35" y="37" width="30" height="11" rx="3" fill="#e0533d"/>
+  <rect x="35" y="37" width="30" height="3" rx="1.5" fill="#ff8a78" opacity=".6"/>
+  <rect x="46" y="25" width="8" height="12" fill="url(#gsh)"/>
+  <ellipse cx="50" cy="24" rx="19" ry="5" fill="url(#gs)"/>
+  <ellipse cx="50" cy="23.3" rx="12.5" ry="2.8" fill="#9aa6ae"/>
+  <circle cx="50" cy="23.3" r="1.6" fill="#6fe3ff" opacity=".8"/>`,
+
+  blower: `<path d="M32 60 H42 L46 85 Q46 89 42 89 H36 Q32 89 32 85 Z" fill="url(#gd)"/>
+  <rect x="14" y="33" width="52" height="29" rx="13" fill="url(#gd)"/>
+  <path d="M64 35.5 L80 42 V53 L64 59.5 Z" fill="#3b434b"/>
+  <rect x="80" y="44.5" width="12" height="6" rx="2" fill="#1d2226"/>
+  <rect x="20" y="40" width="2.6" height="15" rx="1.3" fill="#14181b"/><rect x="25" y="40" width="2.6" height="15" rx="1.3" fill="#14181b"/><rect x="30" y="40" width="2.6" height="15" rx="1.3" fill="#14181b"/>
+  <rect x="38" y="35" width="2" height="25" fill="#6fe3ff" opacity=".75"/>
+  <circle cx="52" cy="47.5" r="4.2" fill="#3d8be0"/>
+  <circle cx="52" cy="47.5" r="6.5" fill="none" stroke="#6fe3ff" stroke-opacity=".35" stroke-width="1"/>
+  <path d="M94.5 41.5 q3.5 3 0 6 M94.5 48.5 q3.5 3 0 6" stroke="#6fe3ff" stroke-opacity=".7" stroke-width="1.4" fill="none" stroke-linecap="round"/>`,
+
+  brush: `<g transform="rotate(24 50 50)">
+  <rect x="46" y="6" width="8" height="58" rx="4" fill="url(#gdh)"/>
+  <circle cx="50" cy="12" r="1.8" fill="#14181b"/>
+  <rect x="44" y="62" width="12" height="9" rx="1" fill="url(#gsh)"/>
+  <path d="M44 71 H56 L58.5 94 H41.5 Z" fill="#4f5962"/>
+  <path d="M45.5 73 L44 93 M48.5 73 L48 93 M51.5 73 L52 93 M54.5 73 L56 93" stroke="#2b3238" stroke-width=".9"/></g>`,
+
+  wide: `<g transform="rotate(-20 50 50)">
+  <path d="M45.5 6 H54.5 L57 52 H43 Z" fill="#d6a36a"/>
+  <path d="M47 8 L45.5 50" stroke="#ecc28f" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="50" cy="13" r="1.8" fill="#7a5530"/>
+  <rect x="37" y="52" width="26" height="11" rx="1.5" fill="url(#gsh)"/>
+  <path d="M37 63 H63 L67 92 Q50 96 33 92 Z" fill="#eef2f4"/>
+  <path d="M40 65 L37 91 M45 65 L44 93 M50 65 L50 94 M55 65 L56 93 M60 65 L63 91" stroke="#c3ccd2" stroke-width=".9"/></g>`,
+
+  cloth: `<path d="M14 70 L60 78 V84 L14 76 Z" fill="#c99a20"/><path d="M60 78 L88 66 V72 L60 84 Z" fill="#a8801a"/><path d="M14 70 L60 78 L88 66 L42 58 Z" fill="#f5c542"/>
+  <path d="M16 58 L62 66 V72 L16 64 Z" fill="#23955a"/><path d="M62 66 L88 55 V61 L62 72 Z" fill="#1c7a49"/><path d="M16 58 L62 66 L88 55 L42 47 Z" fill="#34c77b"/>
+  <path d="M14 46 L60 54 V60 L14 52 Z" fill="#2a5f9e"/><path d="M60 54 L86 43 V49 L60 60 Z" fill="#234f84"/><path d="M14 46 L60 54 L86 43 L40 35 Z" fill="#3d8be0"/>
+  <path d="M21 46 L59 52.6 L80 43.6 L42 37 Z" fill="none" stroke="#8cc0f5" stroke-width="1" stroke-dasharray="2 1.8"/>`,
+
+  buds: [-38, -4, 30].map(a => `<g transform="rotate(${a} 50 52)"><rect x="48.6" y="18" width="2.8" height="68" rx="1.4" fill="#e3eaee"/><ellipse cx="50" cy="16" rx="4.6" ry="7.6" fill="#fff"/><ellipse cx="50" cy="88" rx="4.6" ry="7.6" fill="#fff"/><ellipse cx="51.6" cy="17.5" rx="2" ry="4.8" fill="#dfe6ea"/><ellipse cx="51.6" cy="89.5" rx="2" ry="4.8" fill="#dfe6ea"/></g>`).join(""),
+
+  sponge: (() => {
+    const pts = [[30,52],[36,60],[26,58],[40,66],[33,67],[58,62],[66,58],[72,62],[62,68],[76,55],[44,46],[52,44],[60,48],[38,48],[68,50]];
+    return `<g transform="translate(0 6)">
+    <path d="M20 46 L48 58 L48 76 L20 64 Z" fill="#dfe6ea"/>
+    <path d="M48 58 L82 48 L82 66 L48 76 Z" fill="#c3ccd2"/>
+    <path d="M20 46 L54 36 L82 48 L48 58 Z" fill="#f4f7f9"/>
+    ${pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1" fill="#aab4bb" opacity=".8"/>`).join("")}</g>
+    <path d="M74 14 L76 20 L82 22 L76 24 L74 30 L72 24 L66 22 L72 20 Z" fill="#fff"/>
+    <path d="M87 28 L88 31 L91 32 L88 33 L87 36 L86 33 L83 32 L86 31 Z" fill="#fff" opacity=".8"/>`;
+  })(),
+
+  hotair: `<path d="M79 62 C 80 74, 64 74, 61 62" stroke="#1d2226" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+  <rect x="8" y="42" width="54" height="42" rx="4" fill="url(#gd)"/>
+  <rect x="12" y="46" width="46" height="34" rx="2" fill="#1d2226"/>
+  <rect x="16" y="50" width="26" height="13" rx="1.5" fill="#0d1a1f"/>
+  <text x="29" y="60.2" text-anchor="middle" ${MONO} font-size="9.5" fill="#ff5a4a">350</text>
+  <circle cx="50" cy="56.5" r="4.6" fill="#46515a"/><rect x="49.3" y="52.2" width="1.4" height="4" rx=".7" fill="#e3eaee"/>
+  <circle cx="50" cy="71" r="4.6" fill="#46515a"/><rect x="49.3" y="66.7" width="1.4" height="4" rx=".7" fill="#e3eaee" transform="rotate(60 50 71)"/>
+  <rect x="16" y="67" width="6" height="4" rx="1" fill="#46515a"/><rect x="24.5" y="67" width="6" height="4" rx="1" fill="#46515a"/><rect x="33" y="67" width="6" height="4" rx="1" fill="#46515a"/>
+  <rect x="16" y="74" width="9" height="3.5" rx="1" fill="#e0533d"/>
+  <rect x="66" y="84" width="28" height="6" rx="2" fill="url(#gd)"/>
+  <rect x="78" y="58" width="4" height="27" fill="url(#gsh)"/>
+  <g transform="rotate(-12 80 40)">
+    <rect x="73" y="28" width="14" height="34" rx="5" fill="url(#gdh)"/>
+    <rect x="75.5" y="40" width="9" height="3" rx="1.5" fill="#e0533d"/>
+    <rect x="76" y="14" width="8" height="14" rx="1" fill="url(#gsh)"/>
+    <rect x="77.5" y="9" width="5" height="5.5" fill="#8e9aa2"/>
+    <path d="M77 6 q-2 -2.5 0 -5 M83 6 q-2 -2.5 0 -5" stroke="#ff9a3c" stroke-opacity=".85" stroke-width="1.3" fill="none" stroke-linecap="round"/></g>`,
+
+  scope: `<path d="M31 60 H55 L66 81 H20 Z" fill="#ffe9a8" opacity=".14"/>
+  <rect x="18" y="81" width="64" height="9" rx="3" fill="url(#gd)"/>
+  <rect x="21" y="79" width="58" height="4" rx="2" fill="#4f5962"/>
+  <rect x="32" y="76" width="22" height="3.5" rx="1" fill="#2f9e5f"/>
+  <rect x="36" y="74.6" width="5" height="2" fill="#1d2226"/><rect x="45" y="74.6" width="4" height="2" fill="#e3b95d"/>
+  <rect x="68" y="24" width="8" height="58" rx="2" fill="url(#gsh)"/>
+  <circle cx="72" cy="46" r="5.5" fill="#1d2226"/><circle cx="72" cy="46" r="2.4" fill="#46515a"/>
+  <rect x="44" y="30" width="28" height="9" rx="3" fill="#46515a"/>
+  <rect x="33" y="8" width="7" height="17" rx="2" fill="url(#gdh)" transform="rotate(-8 36.5 16)"/>
+  <rect x="45" y="8" width="7" height="17" rx="2" fill="url(#gdh)" transform="rotate(8 48.5 16)"/>
+  <rect x="29" y="21" width="26" height="27" rx="5" fill="#eef2f4"/>
+  <rect x="49" y="23" width="5" height="23" rx="2.5" fill="#c9d1d6"/>
+  <rect x="36" y="48" width="12" height="7" fill="#9aa6ae"/>
+  <ellipse cx="42" cy="58" rx="12" ry="3.8" fill="#1d2226"/>
+  <ellipse cx="42" cy="58" rx="9.5" ry="2.4" fill="none" stroke="#fff4cf" stroke-width="1.8"/>`,
+
+  tape: `<path d="M68 64 L90 79 L86 85.5 L64 70.5 Z" fill="#e8a12f" opacity=".85"/>
+  <path fill-rule="evenodd" d="M15 48 a31 31 0 1 0 62 0 a31 31 0 1 0 -62 0 Z M31 48 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z" fill="#d98a1e"/>
+  <circle cx="46" cy="48" r="19" fill="none" stroke="#b86f12" stroke-opacity=".55" stroke-width="1"/>
+  <circle cx="46" cy="48" r="23.5" fill="none" stroke="#b86f12" stroke-opacity=".55" stroke-width="1"/>
+  <circle cx="46" cy="48" r="27.5" fill="none" stroke="#b86f12" stroke-opacity=".45" stroke-width="1"/>
+  <path fill-rule="evenodd" d="M31 48 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M34.5 48 a11.5 11.5 0 1 0 23 0 a11.5 11.5 0 1 0 -23 0 Z" fill="#ead2a2"/>
+  <path d="M22 34 A28 28 0 0 1 44 19" stroke="#ffd58a" stroke-opacity=".75" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
+
+  psu: `<rect x="8" y="20" width="84" height="60" rx="5" fill="url(#gd)"/>
+  <rect x="12" y="24" width="76" height="52" rx="2.5" fill="#1d2226"/>
+  <rect x="16" y="29" width="32" height="15" rx="1.5" fill="#0d1a1f"/>
+  <text x="32" y="40.5" text-anchor="middle" ${MONO} font-size="9.5" fill="#ff5a4a">12.00</text>
+  <rect x="16" y="48" width="32" height="15" rx="1.5" fill="#0d1a1f"/>
+  <text x="32" y="59.5" text-anchor="middle" ${MONO} font-size="9.5" fill="#4be38e">0.250</text>
+  <circle cx="59" cy="36.5" r="6.5" fill="#46515a"/><circle cx="59" cy="36.5" r="3.8" fill="#2f363c"/><rect x="58.3" y="30.5" width="1.4" height="4" rx=".7" fill="#e3eaee"/>
+  <circle cx="59" cy="55.5" r="6.5" fill="#46515a"/><circle cx="59" cy="55.5" r="3.8" fill="#2f363c"/><rect x="58.3" y="49.5" width="1.4" height="4" rx=".7" fill="#e3eaee" transform="rotate(-40 59 55.5)"/>
+  <circle cx="78" cy="34" r="4" fill="#e0533d"/><circle cx="78" cy="34" r="1.6" fill="#7a2016"/>
+  <circle cx="78" cy="46" r="4" fill="#2f363c" stroke="#8e9aa2" stroke-width="1"/><circle cx="78" cy="46" r="1.6" fill="#111"/>
+  <circle cx="78" cy="58" r="4" fill="#34c77b"/><circle cx="78" cy="58" r="1.6" fill="#145c35"/>
+  <rect x="16" y="67" width="10" height="4.5" rx="1.2" fill="#46515a"/>
+  <circle cx="34" cy="69.3" r="1.6" fill="#4be38e"/>
+  <rect x="14" y="80" width="10" height="4" rx="1" fill="#14181b"/><rect x="76" y="80" width="10" height="4" rx="1" fill="#14181b"/>`,
+
+  usbc: `<rect x="74" y="44.5" width="12" height="11" rx="2" fill="#46515a"/>
+  <rect x="85" y="46.8" width="8" height="6.4" rx="3.2" fill="url(#gs)"/>
+  <rect x="17" y="31" width="58" height="38" rx="7" fill="url(#gd)"/>
+  <rect x="19" y="32.5" width="54" height="3" rx="1.5" fill="#fff" opacity=".12"/>
+  <rect x="23" y="37" width="42" height="26" rx="2" fill="#0d1a1f"/>
+  <text x="44" y="47" text-anchor="middle" ${MONO} font-size="7.5" fill="#6fe3ff">5.12V</text>
+  <text x="44" y="56" text-anchor="middle" ${MONO} font-size="7.5" fill="#4be38e">1.98A</text>
+  <path d="M27 61.5 L33 60 L38 60.8 L44 59 L50 60 L56 58.6 L61 59.4" stroke="#f5c542" stroke-width=".9" fill="none"/>
+  <rect x="11" y="45" width="7" height="10" rx="2" fill="#46515a"/>
+  <rect x="12.6" y="48.2" width="3.8" height="3.6" rx="1.8" fill="#111"/>
+  <circle cx="69" cy="65" r="1.5" fill="#46515a"/>`,
+
+  amp: `<path d="M17 70 C 26 70, 28 52, 34 50" stroke="#1d2226" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+  <path d="M66 50 C 74 50, 76 31, 84 30" stroke="#1d2226" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+  <rect x="9" y="66" width="9" height="8" rx="2" fill="#eef2f4"/><rect x="3" y="67.6" width="7" height="4.8" rx="2.4" fill="url(#gs)"/>
+  <rect x="83" y="26" width="9" height="8" rx="2" fill="#eef2f4"/><rect x="91" y="27.6" width="7" height="4.8" rx="2.4" fill="url(#gs)"/>
+  <rect x="33" y="39" width="34" height="22" rx="5" fill="#eef2f4"/>
+  <rect x="35" y="40.5" width="30" height="3" rx="1.5" fill="#fff" opacity=".7"/>
+  <rect x="37" y="43.5" width="26" height="13" rx="1.5" fill="#0d1a1f"/>
+  <text x="50" y="52.6" text-anchor="middle" ${MONO} font-size="7" fill="#f5c542">20.1W</text>`,
+
+  preheat: `<path d="M14 52 L52 64 V77 L14 65 Z" fill="#1d2226"/>
+  <path d="M52 64 L88 52 V65 L52 77 Z" fill="#2f363c"/>
+  <path d="M14 52 L50 40 L88 52 L52 64 Z" fill="url(#gh)"/>
+  <path d="M24 52 L50 43.5 L78 52.5 L52 61 Z" fill="none" stroke="#ffd27a" stroke-opacity=".5" stroke-width=".8"/>
+  <path d="M33 52 L50 46.5 L69 52.6 L52 58 Z" fill="none" stroke="#ffd27a" stroke-opacity=".5" stroke-width=".8"/>
+  <path d="M20 60 L38 66 V71 L20 65 Z" fill="#0d1a1f"/>
+  <path d="M23 62.2 L26 63.2 M28 63.9 L31 64.9 M33 65.6 L35 66.3" stroke="#ff5a4a" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="44" cy="70" r="2" fill="#46515a"/>
+  <path d="M36 34 q-3 -4 0 -8 q3 -4 0 -8 M51 30 q-3 -4 0 -8 q3 -4 0 -8 M66 34 q-3 -4 0 -8 q3 -4 0 -8" stroke="#ff9a3c" stroke-opacity=".75" stroke-width="1.6" fill="none" stroke-linecap="round"/>`,
+
+  holder: `<rect x="8" y="76" width="84" height="8" rx="2" fill="url(#gs)"/>
+  <rect x="15" y="42" width="11" height="35" rx="1.5" fill="url(#gsh)"/>
+  <rect x="74" y="42" width="11" height="35" rx="1.5" fill="url(#gsh)"/>
+  <rect x="29" y="34" width="42" height="30" rx="1.5" fill="#2f9e5f"/>
+  <path d="M33 42 H44 L48 46 H60 M33 58 H40 L44 54 H56 L60 58 H66 M52 38 V44" stroke="#7fe0a8" stroke-opacity=".75" stroke-width="1" fill="none"/>
+  <rect x="44" y="47" width="12" height="9" rx="1" fill="#1d2226"/>
+  <path d="M45 47 V45.5 M48 47 V45.5 M51 47 V45.5 M54 47 V45.5 M45 56 V57.5 M48 56 V57.5 M51 56 V57.5 M54 56 V57.5" stroke="#c9d1d6" stroke-width=".9"/>
+  <circle cx="62" cy="40" r="1.8" fill="#e3b95d"/><circle cx="36" cy="60" r="1.8" fill="#e3b95d"/>
+  <rect x="24" y="44" width="8" height="10" rx="1" fill="#e0533d"/>
+  <rect x="68" y="44" width="8" height="10" rx="1" fill="#e0533d"/>
+  <circle cx="20.5" cy="68" r="3.4" fill="url(#gd)"/>
+  <circle cx="79.5" cy="68" r="3.4" fill="url(#gd)"/>`,
+
+  thermal: `<path d="M35 66 H61 L57.5 92 Q57 95 54 95 H42 Q39 95 38.5 92 Z" fill="url(#gd)"/>
+  <rect x="35" y="64" width="26" height="4" fill="#f28c28"/>
+  <rect x="23" y="8" width="50" height="58" rx="8" fill="url(#gd)"/>
+  <rect x="25" y="9.5" width="46" height="3" rx="1.5" fill="#fff" opacity=".1"/>
+  <rect x="28" y="14" width="40" height="31" rx="2" fill="url(#gt)"/>
+  <circle cx="54" cy="27" r="7" fill="#ffe14d" opacity=".9"/>
+  <circle cx="54" cy="27" r="3.2" fill="#fffbe0"/>
+  <path d="M47.5 27 H51 M57 27 H60.5 M54 20.5 V24 M54 30 V33.5" stroke="#fff" stroke-width="1" stroke-linecap="round"/>
+  <text x="31" y="20.5" ${MONO} font-size="5.5" fill="#fff">68°C</text>
+  <circle cx="37" cy="54" r="2.8" fill="#46515a"/><circle cx="48" cy="54" r="3.4" fill="#f28c28"/><circle cx="59" cy="54" r="2.8" fill="#46515a"/>`,
+
+  wire: `<path d="M60 36 C 76 28, 90 42, 81 55 S 70 74, 92 84" stroke="#e08a52" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+  <circle cx="42" cy="50" r="27" fill="url(#gd)"/>
+  <circle cx="42" cy="50" r="21" fill="url(#gc)"/>
+  ${[18.5, 16, 13.5].map(r => `<circle cx="42" cy="50" r="${r}" fill="none" stroke="#9c5524" stroke-opacity=".7" stroke-width=".7"/>`).join("")}
+  <circle cx="42" cy="50" r="10" fill="#46515a"/>
+  <circle cx="42" cy="50" r="3.6" fill="#14181b"/>
+  <path d="M22 36 A25 25 0 0 1 40 25" stroke="#fff" stroke-opacity=".2" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+
+  pen: `<g transform="translate(50 50) rotate(-32) scale(.94) translate(-50 -50)">
+  <path d="M50 22 C 50 13, 58 9, 64 3" stroke="#1d2226" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <rect x="42" y="20" width="16" height="52" rx="7" fill="url(#gdh)"/>
+  <rect x="47" y="31" width="6" height="12" rx="3" fill="#3d8be0"/>
+  <rect x="42" y="52" width="16" height="14" rx="2" fill="#1d2226"/>
+  ${[55, 58.5, 62].map(y => `<rect x="42" y="${y}" width="16" height="1.3" fill="#3b434b"/>`).join("")}
+  <rect x="45.5" y="72" width="9" height="8" rx="1.5" fill="url(#gsh)"/>
+  <rect x="49.1" y="80" width="1.8" height="6" fill="#c9d1d6"/>
+  <rect x="46.5" y="86" width="7" height="7" rx="2" fill="#cbb27a"/>
+  <path d="M47.5 88 H52.5 M47.5 90.5 H52.5" stroke="#9c8656" stroke-width=".8"/></g>`,
+
+  uv: `<path d="M66 20 L97 9 V55 L66 44 Z" fill="url(#gu)" opacity=".75"/>
+  <rect x="9" y="25" width="42" height="14" rx="4" fill="url(#gd)"/>
+  <rect x="11" y="26.5" width="38" height="2.5" rx="1.2" fill="#fff" opacity=".12"/>
+  <path d="M51 23 L62 19 V45 L51 41 Z" fill="#46515a"/>
+  <rect x="62" y="19" width="4" height="26" rx="1" fill="#c4b0ff"/>
+  <circle cx="24" cy="32" r="2.4" fill="#8b5cf6"/>
+  <g transform="rotate(-10 46 72)">
+    <rect x="9" y="66" width="3" height="9" rx="1" fill="#eef2f4"/>
+    <rect x="12" y="68.4" width="9" height="4.2" fill="#c9d1d6"/>
+    <rect x="20" y="62" width="3" height="17" rx="1" fill="#eef2f4"/>
+    <rect x="23" y="65" width="42" height="11" rx="2.5" fill="#eef2f4" fill-opacity=".3" stroke="#eef2f4" stroke-opacity=".6"/>
+    <rect x="28" y="66.8" width="35" height="7.4" rx="1.5" fill="#2f9e5f"/>
+    <rect x="29" y="67.6" width="33" height="1.6" rx=".8" fill="#7fe0a8" opacity=".6"/>
+    <path d="M65 66 L73 68.6 V72.4 L65 75 Z" fill="#cfd7dc"/>
+    <rect x="73" y="69.8" width="9" height="1.4" fill="#a9b4bb"/></g>`,
+
+  stick: `<rect x="17" y="62" width="7" height="14" rx="1.5" fill="#46515a"/>
+  <rect x="76" y="62" width="7" height="14" rx="1.5" fill="#46515a"/>
+  ${[30, 37, 44, 51, 58, 65].map(x => `<rect x="${x}" y="82" width="2.2" height="7" fill="url(#gg)"/>`).join("")}
+  <rect x="23" y="56" width="54" height="27" rx="3" fill="url(#gd)"/>
+  <rect x="25" y="52" width="50" height="6" rx="1" fill="url(#gs)"/>
+  <ellipse cx="50" cy="52" rx="15" ry="5" fill="#1d2226"/>
+  <rect x="46" y="34" width="8" height="18" fill="#3b434b"/>
+  <ellipse cx="50" cy="38" rx="21" ry="5" fill="#2a3036"/>
+  <path d="M29 34 Q50 25 71 34 Q73 38 69 40 H31 Q27 38 29 34 Z" fill="#4f5962"/>
+  <ellipse cx="50" cy="32" rx="14" ry="3.6" fill="#3b434b"/>
+  ${Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return `<circle cx="${(50 + Math.cos(a) * 17).toFixed(1)}" cy="${(35 + Math.sin(a) * 3.8).toFixed(1)}" r=".9" fill="#7a8590"/>`; }).join("")}`,
+
+  tip: `<g transform="translate(50 50) rotate(-28) scale(.95) translate(-50 -50)">
+  <rect x="45.5" y="6" width="9" height="14" rx="1.2" fill="url(#gg)"/>
+  <rect x="45.5" y="10" width="9" height="1.3" fill="#7a5a1a"/><rect x="45.5" y="15" width="9" height="1.3" fill="#7a5a1a"/>
+  <rect x="44.5" y="20" width="11" height="50" rx="2" fill="url(#gsh)"/>
+  <rect x="44.5" y="34" width="11" height="9" fill="#3d8be0"/>
+  <path d="M44.5 70 H55.5 L56.5 80 H43.5 Z" fill="#8e9aa2"/>
+  <rect x="41" y="80" width="18" height="11" rx="1.6" fill="url(#gsh)"/>
+  <rect x="44.5" y="84.5" width="2" height="6.5" fill="#3b434b"/><rect x="49" y="84.5" width="2" height="6.5" fill="#3b434b"/><rect x="53.5" y="84.5" width="2" height="6.5" fill="#3b434b"/></g>`,
+
+  pads: `<g transform="rotate(-9 52 40)"><rect x="26" y="14" width="56" height="40" rx="3" fill="#4aa3e8"/><rect x="26" y="14" width="56" height="5" rx="2.5" fill="#9fd0f7" opacity=".6"/></g>
+  <g transform="rotate(7 46 62)"><rect x="16" y="40" width="58" height="42" rx="3" fill="#b9c3ca"/><rect x="16" y="40" width="58" height="5" rx="2.5" fill="#e6ecef" opacity=".7"/>
+  <circle cx="28" cy="56" r=".9" fill="#8e9aa2"/><circle cx="40" cy="68" r=".9" fill="#8e9aa2"/><circle cx="55" cy="60" r=".9" fill="#8e9aa2"/><circle cx="34" cy="74" r=".9" fill="#8e9aa2"/><circle cx="62" cy="72" r=".9" fill="#8e9aa2"/>
+  <path d="M60 40 H74 V54 Q65 52 60 40 Z" fill="#f4f7f9" opacity=".9"/><path d="M60 40 Q65 52 74 54" stroke="#c9d1d6" stroke-width=".8" fill="none"/></g>`,
+
+  jar: `<ellipse cx="72" cy="80" rx="18" ry="6" fill="#24578f"/>
+  <ellipse cx="72" cy="77" rx="18" ry="6" fill="#3d8be0"/>
+  <ellipse cx="72" cy="77" rx="13" ry="3.6" fill="#5b9ee8"/>
+  <ellipse cx="39" cy="80" rx="23" ry="6.5" fill="#c9d1d6"/>
+  <rect x="16" y="44" width="46" height="36" fill="#eef2f4"/>
+  <rect x="53" y="44" width="9" height="36" fill="#c9d1d6" opacity=".6"/>
+  <rect x="16" y="55" width="46" height="13" fill="#3d8be0"/>
+  <rect x="16" y="55" width="46" height="2.5" fill="#7cb6f4" opacity=".7"/>
+  <ellipse cx="39" cy="44" rx="23" ry="6.5" fill="#dfe6ea"/>
+  <ellipse cx="39" cy="44" rx="19.5" ry="4.8" fill="#8e9aa2"/>
+  <path d="M27 44 Q35 40.5 41 43.5 T52 43" stroke="#c3ccd2" stroke-width="1.6" fill="none" stroke-linecap="round"/>`,
+
+  rails: `<g transform="rotate(12 50 50)">
+  ${[30, 58].map(x => `<rect x="${x}" y="8" width="12" height="80" rx="3" fill="url(#gsh)"/><rect x="${x + 4}" y="12" width="4" height="72" rx="2" fill="#75828b"/>${[18, 48, 78].map(y => `<circle cx="${x + 6}" cy="${y}" r="2.1" fill="#1d2226"/>`).join("")}<rect x="${x + 2}" y="86" width="8" height="5" rx="1" fill="#2f363c"/>`).join("")}</g>
+  <circle cx="83" cy="80" r="4.2" fill="url(#gs)"/><path d="M80.6 80 H85.4 M83 77.6 V82.4" stroke="#4f5962" stroke-width="1.1"/>
+  <circle cx="88" cy="68" r="3.4" fill="url(#gs)"/><path d="M86 68 H90 M88 66 V70" stroke="#4f5962" stroke-width="1"/>`,
+
+  switch: `<rect x="12" y="45" width="4" height="3" fill="#c9d1d6"/><rect x="12" y="63" width="4" height="3" fill="#c9d1d6"/><rect x="46" y="45" width="4" height="3" fill="#c9d1d6"/><rect x="46" y="63" width="4" height="3" fill="#c9d1d6"/>
+  <rect x="15" y="40" width="32" height="31" rx="3" fill="url(#gd)"/>
+  <rect x="18" y="43" width="26" height="25" rx="2" fill="url(#gs)"/>
+  <circle cx="31" cy="55.5" r="7.5" fill="#1d2226"/>
+  <circle cx="31" cy="55.5" r="5.5" fill="#3b434b"/>
+  <rect x="55" y="38" width="32" height="17" rx="2" fill="url(#gd)"/>
+  <path d="M57 38 L85 30" stroke="#c9d1d6" stroke-width="2.2" stroke-linecap="round"/>
+  <rect x="68" y="34" width="5" height="4" rx="1" fill="#e0533d"/>
+  <rect x="59" y="55" width="2" height="5" fill="url(#gg)"/><rect x="70" y="55" width="2" height="5" fill="url(#gg)"/><rect x="81" y="55" width="2" height="5" fill="url(#gg)"/>
+  <rect x="58" y="64" width="22" height="22" rx="2" fill="url(#gd)"/>
+  <rect x="60" y="66" width="18" height="18" rx="1.5" fill="url(#gs)"/>
+  <circle cx="69" cy="75" r="5" fill="#e0533d"/>
+  <circle cx="67.5" cy="73.5" r="1.6" fill="#ff8a78" opacity=".8"/>`,
+
+  resbook: book("#2a64a8", "#1d2226"),
+  capbook: book("#c9681a", "#b5834a"),
 };
 
+/* ---------- Items ---------- */
 const AE = "AliExpress", AMZ = "Amazon";
 const SECTIONS = [
   { id: "starter", code: "ST", title: "Starter kit", note: "Everything for most controller and console repairs. This is the best place to start.", items: [
     { id: "iron", icon: "iron", price: 45, name: "Soldering iron", why: "Temperature-controlled iron he uses every day. There's a cheaper one from the same brand too.", pick: true,
       links: [[AE, "https://s.click.aliexpress.com/e/_c431EZNF"], ["Cheaper option", "https://s.click.aliexpress.com/e/_c4oZsMg5"]] },
-    { id: "flux-kingbo", icon: "syringe", price: 8, name: "Kingbo flux", why: "Makes solder flow cleanly. You go through a lot of it.", pick: true, links: [[AE, "https://s.click.aliexpress.com/e/_c3qv6D9J"]] },
-    { id: "flux-mechanic", icon: "syringe", price: 6, name: "Mechanic flux", why: "A second flux. Either one is great.", links: [[AE, "https://s.click.aliexpress.com/e/_c3PCbOAV"]] },
+    { id: "flux-kingbo", icon: "flux", price: 8, name: "Kingbo flux", why: "Makes solder flow cleanly. You go through a lot of it.", pick: true, links: [[AE, "https://s.click.aliexpress.com/e/_c3qv6D9J"]] },
+    { id: "flux-mechanic", icon: "flux2", price: 6, name: "Mechanic flux", why: "A second flux. Either one is great.", links: [[AE, "https://s.click.aliexpress.com/e/_c3PCbOAV"]] },
     { id: "wick", icon: "reel", price: 8, name: "Solder wick", why: "Soaks up old solder and fixes bridged joints.", pick: true, links: [[AMZ, "https://amzn.to/4i6Ysko"]] },
     { id: "tweezers", icon: "tweezers", price: 12, name: "iNeezy tweezers", why: "Precise tweezers for holding tiny parts.", pick: true, links: [[AE, "https://s.click.aliexpress.com/e/_c4Sr8wxP"]] },
     { id: "screwdrivers", icon: "bits", price: 15, name: "Precision screwdriver set", why: "Every bit needed to open consoles, controllers and phones.", pick: true, links: [[AE, "https://s.click.aliexpress.com/e/_c2us889R"]] },
@@ -362,21 +805,22 @@ const busy = new Set();
 
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function led(color) { return el("i", "led" + (color ? " " + color : "")); }
-function svg(key) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 64 64"); s.setAttribute("aria-hidden", "true"); s.innerHTML = I[key] || I.bits; return s; }
+function art(key) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 100 100"); s.setAttribute("class", "art"); s.setAttribute("aria-hidden", "true"); s.innerHTML = I[key] || ""; return s; }
+function tick() { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); s.innerHTML = '<path d="M5 12.5l4.5 4.5L19 7.5"/>'; return s; }
 function matches(it) {
   if (filter === "top") return !!it.pick;
   if (filter === "u10") return it.price < 10;
   if (filter === "u50") return it.price >= 10 && it.price <= 50;
   if (filter === "o50") return it.price > 50;
+  if (filter === "need") return !bought[it.id];
   return true;
 }
 
 function renderFacts() {
   const f = document.getElementById("facts"); f.replaceChildren();
-  const showBought = canMark && !isOwner;
   const boughtCount = Object.keys(bought).filter(id => ALL.some(i => i.id === id)).length;
   const facts = [[ALL.length, "Parts"], [ALL.filter(i => i.pick).length, "Top picks"],
-    showBought ? [boughtCount, "Bought so far"] : ["$" + Math.min(...ALL.map(i => i.price)), "Gifts from"]];
+    canMark ? [boughtCount, "Bought so far"] : ["$" + Math.min(...ALL.map(i => i.price)), "Gifts from"]];
   for (const [n, l] of facts) { const d = el("div", "fact"); d.append(el("b", null, String(n)), el("span", null, l)); f.append(d); }
 }
 
@@ -395,14 +839,14 @@ function render() {
     const ul = el("ul", "grid");
     s.items.forEach((it, idx) => {
       if (!matches(it)) return;
-      const b = isOwner ? null : bought[it.id];
+      const b = bought[it.id];
       const li = el("li", "card" + (b ? " is-bought" : ""));
       const plate = el("div", "plate");
-      plate.append(svg(it.icon));
+      plate.append(art(it.icon));
       plate.append(el("span", "ref", s.code + String(idx + 1).padStart(2, "0")));
       plate.append(el("span", "price", "~$" + it.price));
       if (it.pick) { const p = el("span", "pick"); p.title = "Top pick"; p.append(led("amber"), el("span", "t", "Top pick")); plate.append(p); }
-      if (b) { const st = el("div", "stamp"); const sp = el("span"); sp.append(led("green"), document.createTextNode("BOUGHT")); st.append(sp); plate.append(st); }
+      if (b) { const st = el("div", "stamp"); const ok = el("span", "ok"); ok.append(tick()); st.append(ok, el("b", null, "BOUGHT")); plate.append(st); }
       const body = el("div", "body");
       if (it.pick) { const m = el("span", "meta-pick"); m.append(led("amber"), document.createTextNode("Top pick")); body.append(m); }
       body.append(el("div", "name", it.name), el("div", "why", it.why));
@@ -411,14 +855,18 @@ function render() {
         const a = el("a", "buy" + (i === 0 && !b ? " primary" : ""), label + " ↗"); a.href = url; a.target = "_blank"; a.rel = "noopener sponsored"; links.append(a);
       });
       body.append(links);
-      if (b && b.by === myId) {
-        const n = el("div", "bought-note"); const t = el("span"); t.append(led("green"), document.createTextNode("You bought this. Thank you!")); n.append(t);
-        const u = el("button", "undo", "Undo"); u.type = "button"; u.disabled = busy.has(it.id); u.onclick = () => mark(it, false); n.append(u); body.append(n);
+      if (canMark) {
+        const mine = b && b.by === myId;
+        const btn = el("button", "check-btn" + (b ? " on" : "")); btn.type = "button";
+        btn.setAttribute("aria-pressed", String(!!b));
+        const box = el("span", "box"); box.append(tick()); btn.append(box);
+        if (!b) { btn.append(document.createTextNode("Mark as bought")); btn.onclick = () => mark(it, true); }
+        else if (mine || isOwner) { btn.append(document.createTextNode(mine && !isOwner ? "Bought. Thank you!" : "Bought")); btn.append(el("span", "sub", "Undo")); btn.onclick = () => mark(it, false); }
+        else { btn.append(document.createTextNode("Already bought")); btn.disabled = true; }
+        if (busy.has(it.id)) btn.disabled = true;
+        body.append(btn);
       } else if (b) {
-        const n = el("div", "bought-note"); const t = el("span"); t.append(led("green"), document.createTextNode("Already bought")); n.append(t); body.append(n);
-      } else if (canMark) {
-        const btn = el("button", "bought-btn"); btn.type = "button"; btn.append(led(), document.createTextNode("I bought this"));
-        btn.disabled = busy.has(it.id); btn.onclick = () => mark(it, true); body.append(btn);
+        const n = el("div", "bought-note"); n.append(led("green"), document.createTextNode("Already bought")); body.append(n);
       }
       li.append(plate, body); ul.append(li);
     });
@@ -435,7 +883,11 @@ document.getElementById("sections").addEventListener("pointermove", e => {
 
 const thanks = document.getElementById("thanks");
 function showThanks(it) {
-  document.getElementById("thanks-msg").textContent = "Thank you so much for the " + it.name + "! It's marked as bought so nobody else gets it.";
+  document.getElementById("thanks-title").textContent = isOwner ? "Marked!" : "Thank you!";
+  document.getElementById("thanks-msg").textContent = isOwner
+    ? "The " + it.name + " now shows as bought for everyone."
+    : "Thank you so much for the " + it.name + "! It's marked as bought so nobody else gets it.";
+  document.getElementById("thanks-close").textContent = isOwner ? "Done" : "You're welcome";
   const burst = document.getElementById("burst");
   burst.innerHTML = '<svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="26" transform="rotate(-90 36 36)"/><path d="M25 37l7 7 15-16"/></svg>';
   for (let i = 0; i < 12; i++) { const s = el("i", "spark"); s.style.setProperty("--a", (i * 30) + "deg"); burst.append(s); }
@@ -477,18 +929,21 @@ render();
   if (!window.claude?.use) return;
   const [dbNs, user] = await Promise.all([claude.use("db"), claude.use("user")]);
   if (user) { isOwner = (await user.isOwner()) ?? false; try { myId = await user.id(); } catch {} }
-  if (isOwner) { statusEl.textContent = "This is your list. What's been bought is hidden from you so gifts stay a surprise."; render(); return; }
   if (!dbNs || !myId) { statusEl.textContent = fallback; return; }
   db = dbNs;
   const canWrite = user ? await user.can("data.write") : null;
   canMark = canWrite !== false;
+  if (canMark) document.querySelector('.chip[data-f="need"]').hidden = false;
+  const ready = isOwner ? "This is your list. Tick \"Mark as bought\" when something's been bought, so nobody doubles up."
+    : canMark ? "Bought something? Tick \"Mark as bought\" so it's crossed off for everyone." : fallback;
+  statusEl.textContent = ready;
   render();
   const timer = setTimeout(() => { statusEl.textContent = "Can't reach the bought list yet, so it may be out of date."; }, 10000);
   db.collection("bought").onSnapshot(snap => {
     if (!snap.metadata?.fromCache) clearTimeout(timer);
     bought = {};
     for (const d of snap.docs) { const v = d.data(); if (v && typeof v.by === "string") bought[d.id] = { by: v.by }; }
-    statusEl.textContent = canMark ? "Bought something? Tap \"I bought this\" so it's crossed off for everyone." : fallback;
+    statusEl.textContent = ready;
     render();
   }, () => { clearTimeout(timer); canMark = false; statusEl.textContent = fallback; render(); });
 })();
@@ -570,7 +1025,6 @@ render();
       traces.push({ pts: clean, seg, len, end: rand() < 0.6 ? "via" : "pad", flash: 0 });
     }
 
-    // Static layer: traces, vias, pads, chip
     layer = document.createElement("canvas"); layer.width = cv.width; layer.height = cv.height;
     const g = layer.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.lineCap = "round"; g.lineJoin = "round";
